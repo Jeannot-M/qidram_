@@ -25,7 +25,8 @@ async function shrink(file: File): Promise<File> {
   } catch {
     /* format non lu par ce navigateur : on garde l'original s'il est assez léger */
   }
-  if (file.size > 8 * 1024 * 1024) throw new Error("Cette photo est trop lourde. Choisissez-en une autre.");
+  // Au-delà de 2 Mo l'envoi risque de dépasser la limite de Vercel (4,5 Mo par requête)
+  if (file.size > 2 * 1024 * 1024) throw new Error("Cette photo est trop lourde. Choisissez-en une autre.");
   return file;
 }
 
