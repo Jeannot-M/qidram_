@@ -11,6 +11,27 @@ import WhatsAppIcon from "./WhatsAppIcon";
 type Slot = "a" | "b";
 type Phase = "form" | "paying" | "failed" | "done";
 
+/** Ligne de confiance sous le paiement : qui encaisse, avec quoi on paie. */
+function Trust() {
+  return (
+    <div className="trust">
+      <p className="trust__secure">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+        Paiement sécurisé par FlexPay
+      </p>
+      <ul className="trust__ops" aria-label="Moyens de paiement acceptés">
+        <li>M-Pesa</li>
+        <li>Orange Money</li>
+        <li>Airtel Money</li>
+      </ul>
+      <p className="trust__note">Remboursé si nous ne pouvons pas créer votre vidéo.</p>
+    </div>
+  );
+}
+
 /** Temps laissé au client pour valider sur son téléphone. */
 const PAY_WINDOW = 4 * 60 * 1000;
 
@@ -356,21 +377,17 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
       <div className="page">
         {brand}
         <div className="paybox" role="status" aria-live="polite">
-          <p className="paybox__kicker">Paiement en cours · commande {order.number}</p>
-          <h1 className="paybox__title">Confirmez sur votre téléphone</h1>
+          <p className="paybox__kicker">Commande {order.number}</p>
+          <h1 className="paybox__title">Validez sur votre téléphone</h1>
 
           <div className="paybox__ticket">
             <span>Montant</span>
             <b>{price}&nbsp;$</b>
-            <span>Demande envoyée au</span>
+            <span>Téléphone</span>
             <b>{displayPhone(phone)}</b>
           </div>
 
-          <ol className="paybox__steps">
-            <li>Ouvrez la demande de paiement qui arrive sur ce téléphone.</li>
-            <li>Entrez votre code secret mobile money pour valider.</li>
-            <li>Restez ici : la page passe toute seule à l’étape suivante.</li>
-          </ol>
+          <p className="paybox__lead">Une demande de paiement vient d’arriver sur ce téléphone. Entrez votre code secret pour valider.</p>
 
           <div className="paybox__wait">
             <span className="paybox__dot" aria-hidden="true" />
@@ -394,6 +411,7 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
           >
             Rien reçu ? Changer de numéro
           </button>
+          <Trust />
         </div>
       </div>
     );
@@ -449,6 +467,7 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
               Besoin d’aide ? Écrivez-nous sur WhatsApp
             </a>
           )}
+          <Trust />
         </div>
       </div>
     );
@@ -607,11 +626,22 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
 
               {step === 3 && (
                 <>
+                  <dl className="recap">
+                    <div>
+                      <dt>Vidéo de {a.trim() || "vous"} et {b.trim() || "l’autre"}</dt>
+                      <dd>{lengthLabel(seconds)}</dd>
+                    </div>
+                    <div className="recap__total">
+                      <dt>Total</dt>
+                      <dd>{price}&nbsp;$</dd>
+                    </div>
+                  </dl>
+
                   <label className="sheet__label" htmlFor="phone">
-                    Votre numéro mobile money
+                    Numéro mobile money
                   </label>
                   <p id="phone-help" className="sheet__help">
-                    La demande de paiement arrive sur ce téléphone. Vous la confirmez avec votre code secret.
+                    Vous validez le paiement sur ce téléphone.
                   </p>
                   <div className="phone-field">
                   <span className="phone-field__prefix" aria-hidden="true">+243</span>
@@ -650,6 +680,7 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
                       </ul>
                     </details>
                   </div>
+                  <Trust />
                 </>
               )}
             </div>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Sansita } from "next/font/google";
 import "./globals.css";
+import WhatsAppFab from "@/components/WhatsAppFab";
 
 const body = Figtree({
   subsets: ["latin", "latin-ext"],
@@ -32,7 +33,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={`${body.variable} ${display.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <WhatsAppFab />
+      </body>
     </html>
   );
 }

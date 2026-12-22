@@ -1249,3 +1249,23 @@ html:has(.sheet[open]) {
     max-width: 26rem;
   }
 }
+
+/* Palette adoucie : bordures et fonds neutres, le rose reste aux boutons et aux fleurs */
+.home {
+  --rose-soft: #ece4e7;
+  --i-ink: #241a1e;
+}
+
+.sheet .input,
+.sheet .textarea {
+  background: #ffffff;
+}
+
+.print__photo {
+  border-color: #d9a3b8;
+  background: #fbf8f9;
+}
+
+.print__photo:hover {
+  background: #f6eff2;
+}

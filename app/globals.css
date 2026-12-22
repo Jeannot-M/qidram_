@@ -1119,3 +1119,275 @@ p {
 .phone-field .input {
   padding-left: 5.1rem;
 }
+
+/* ---------- Palette adoucie : texte presque noir, gris neutres,
+   le rose seulement pour les boutons et les petits accents ---------- */
+:root {
+  --ink: #241a1e;
+  --muted: #6b5f64;
+  --line: #e8e1e4;
+  --line-hover: #c9bdc2;
+  --soft: #f7f4f5;
+  --accent: #c2185b;
+  --accent-hover: #a3124c;
+  --accent-ring: rgba(194, 24, 91, 0.18);
+}
+
+.input,
+.textarea {
+  background: #ffffff;
+  box-shadow: none;
+}
+
+/* ---------- Paiement : récapitulatif et confiance ---------- */
+
+.recap {
+  margin: 0 0 1.5rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.recap > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.8rem 0;
+}
+
+.recap > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.recap dt {
+  color: var(--muted);
+  min-width: 0;
+}
+
+.recap dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap__total dt {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.recap__total dd {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.trust {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.trust__secure {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.trust__secure svg {
+  color: #1f7a4d;
+}
+
+.trust__ops {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trust__ops li {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.trust__note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.paybox__ticket {
+  background: #ffffff;
+  border-color: var(--line);
+}
+
+.paybox__ticket b:first-of-type {
+  color: var(--ink);
+}
+
+.paybox__safe {
+  color: var(--muted);
+}
+
+/* ---------- Bouton WhatsApp flottant ---------- */
+.wa-fab {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  background: #25d366;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s ease;
+}
+
+.wa-fab:hover {
+  transform: scale(1.06);
+}
+
+.wa-fab svg {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+
+/* Au-dessus des boutons collés en bas, et jamais dans l'admin */
+body:has(.bar) .wa-fab,
+body:has(.sheet--page) .wa-fab {
+  bottom: max(5.5rem, calc(env(safe-area-inset-bottom) + 4.5rem));
+}
+
+body:has(.admin) .wa-fab {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  body:has(.bar) .wa-fab {
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- Admin : deux listes, rien d'autre ---------- */
+
+.admin .tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 1.25rem 0 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: -1px;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin .tab[aria-current="page"] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+}
+
+.admin .tab span {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin .rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin .rows > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.row > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0.25rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.row > summary::-webkit-details-marker {
+  display: none;
+}
+
+.row > summary:hover {
+  background: var(--soft);
+}
+
+.row__who {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.row__who b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row__who span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.row__end {
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
+  flex: none;
+}
+
+.row__end b {
+  font-variant-numeric: tabular-nums;
+}
+
+.row__facts {
+  margin-bottom: 0.9rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.row__facts a {
+  color: #1f7a4d;
+  font-weight: 600;
+}
+
+.row[open] > summary {
+  background: var(--soft);
+}
