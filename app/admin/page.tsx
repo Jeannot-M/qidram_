@@ -32,11 +32,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   if (!(await isAdmin())) {
     return (
-      <main className="page">
-        <Link href="/" className="brand">
-          Qidram
-        </Link>
-        <h1 style={{ fontSize: "1.5rem", marginBottom: "1.25rem" }}>Espace privé</h1>
+      <main>
         <AdminLogin />
       </main>
     );

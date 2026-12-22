@@ -1442,3 +1442,118 @@ body:has(.admin) .wa-fab {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Connexion admin ---------- */
+body:has(.login) .wa-fab { display: none; }
+.login {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 1.5rem 1.25rem;
+  background: var(--soft);
+}
+.login__card {
+  width: 100%;
+  max-width: 22rem;
+  padding: 2rem 1.5rem 1.6rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(36, 26, 30, 0.04), 0 12px 32px -16px rgba(36, 26, 30, 0.14);
+}
+.login__mark {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 1.25rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+.login__mark svg { margin-left: 2px; }
+.login__title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.65rem;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.login__sub {
+  margin: 0.35rem 0 1.6rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.login__label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.login__field {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+.login__field:focus-within { border-color: var(--ink); }
+.login__field:has(input[aria-invalid="true"]) { border-color: #b42318; }
+.login__field input {
+  flex: 1;
+  min-width: 0;
+  height: 3.1rem;
+  padding: 0 0.9rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  outline: none;
+}
+.login__eye {
+  margin-right: 0.35rem;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.login__eye:hover { background: var(--soft); color: var(--ink); }
+.login__error {
+  margin: 0.55rem 0 0;
+  font-size: 0.85rem;
+  color: #b42318;
+}
+.login__btn {
+  width: 100%;
+  min-height: 3.2rem;
+  margin-top: 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.login__btn:hover { background: var(--accent-hover); }
+.login__btn:disabled { opacity: 0.7; cursor: default; }
+.login__back {
+  font-size: 0.88rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+.login__back:hover { color: var(--ink); }
