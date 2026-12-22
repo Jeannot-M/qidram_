@@ -8,7 +8,7 @@ import { listOrders, queuePosition } from "@/lib/store";
 import type { Order, OrderStatus } from "@/lib/types";
 import { logout, saveDelivery, setStatus } from "./actions";
 
-export const metadata: Metadata = { title: "Commandes · Melostudio", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Commandes · Qidram", robots: { index: false, follow: false } };
 
 const LABEL: Record<OrderStatus, string> = {
   awaiting_payment: "Paiement en attente",
@@ -41,7 +41,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     return (
       <main className="page">
         <Link href="/" className="brand">
-          Melostudio
+          Qidram
         </Link>
         <h1 style={{ fontSize: "1.5rem", marginBottom: "1.25rem" }}>Espace privé</h1>
         <AdminLogin />
@@ -65,7 +65,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     <main className="admin">
       <div className="admin__top">
         <Link href="/" className="brand">
-          Melostudio
+          Qidram
         </Link>
         <form action={logout}>
           <button className="btn btn--ghost">Sortir</button>

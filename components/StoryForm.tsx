@@ -114,7 +114,7 @@ const HOW = [
 const STEP_TITLES = ["Vos deux photos", "Votre histoire", "La durée", "Le paiement"];
 
 const WA_LINK =
-  WHATSAPP && `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Bonjour Melostudio, je voudrais une vidéo de notre histoire d’amour.")}`;
+  WHATSAPP && `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Bonjour Qidram, je voudrais une vidéo de notre histoire d’amour.")}`;
 
 const ICONS = {
   back: "M15 5l-7 7 7 7",

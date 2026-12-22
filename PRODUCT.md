@@ -16,7 +16,7 @@ Couples et familles en RDC (Kinshasa en priorité), surtout sur téléphone, con
 
 ## Product Purpose
 
-Melostudio transforme l'histoire racontée par un client (texte, deux photos) en courte vidéo animée par IA. Le client écrit son histoire sur le site, lit les conditions, paie, reçoit un numéro dans la file d'attente, puis la vidéo est produite à la main par une seule personne (le fondateur) et livrée. Succès : commandes complètes, bien racontées, payées, sans conversation éparpillée sur WhatsApp.
+Qidram transforme l'histoire racontée par un client (texte, deux photos) en courte vidéo animée par IA. Le client écrit son histoire sur le site, lit les conditions, paie, reçoit un numéro dans la file d'attente, puis la vidéo est produite à la main par une seule personne (le fondateur) et livrée. Succès : commandes complètes, bien racontées, payées, sans conversation éparpillée sur WhatsApp.
 
 ## Positioning
 
@@ -28,7 +28,7 @@ Un opérateur unique produit les vidéos avec des outils d'IA. Il ne veut pas g�
 
 ## Capabilities and Constraints
 
-- Marque : Melostudio.
+- Marque : Qidram.
 - Prix (USD) : 15 $ la première minute, puis 5 $ par tranche de 30 secondes (1 min 30 = 20 $, 2 min = 25 $, 3 min = 35 $, 5 min maximum = 55 $). Coût de production constaté : environ 5 $ pour 1 min 30.
 - Occasions au choix : mariage, dot, fiançailles, anniversaire de couple, anniversaire, retrouvailles, hommage, autre.
 - Parcours : choix de l'occasion, questions guidées sur l'histoire, deux photos, formule, conditions à cocher, paiement FlexPay, confirmation avec numéro de file.
@@ -38,7 +38,7 @@ Un opérateur unique produit les vidéos avec des outils d'IA. Il ne veut pas g�
 
 ## Brand Commitments
 
-Nom : Melostudio. Ton chaleureux, direct, congolais, qui parle au client. Le mot IA reste discret (FAQ), jamais l'argument principal.
+Nom : Qidram. Ton chaleureux, direct, congolais, qui parle au client. Le mot IA reste discret (FAQ), jamais l'argument principal.
 
 ## Evidence on Hand
 

@@ -1,6 +1,6 @@
 // Les valeurs à changer facilement : prix, délai, conditions.
 
-export const BRAND = "Melostudio";
+export const BRAND = "Qidram";
 
 /** Numéro WhatsApp, réglé dans .env.local (NEXT_PUBLIC_WHATSAPP). Vide = pas de bouton sur l'accueil. */
 export const WHATSAPP = (process.env.NEXT_PUBLIC_WHATSAPP ?? "").replace(/\D/g, "");

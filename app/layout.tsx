@@ -16,9 +16,9 @@ const display = Sansita({
 });
 
 export const metadata: Metadata = {
-  title: "Melostudio : votre histoire d’amour, en vidéo",
+  title: "Qidram : votre histoire d’amour, en vidéo",
   description: "Deux photos, votre histoire avec vos mots, et nous en faisons une vidéo animée à offrir et à garder.",
-  applicationName: "Melostudio",
+  applicationName: "Qidram",
 };
 
 export const viewport: Viewport = {

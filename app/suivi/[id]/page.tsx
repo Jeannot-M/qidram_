@@ -6,7 +6,7 @@ import { refreshPayment } from "@/lib/payment";
 import { listOrders, queuePosition } from "@/lib/store";
 
 export const metadata: Metadata = {
-  title: "Suivi de votre vidéo · Melostudio",
+  title: "Suivi de votre vidéo · Qidram",
   robots: { index: false, follow: false },
 };
 

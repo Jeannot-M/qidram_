@@ -121,8 +121,8 @@ export default function OrderTracker({ initial }: { initial: TrackedOrder }) {
   const waNumber = WHATSAPP;
   const waText =
     data.status === "delivered" && data.videoUrl
-      ? `Voici notre vidéo Melostudio (${data.number}) — ${data.names.a} & ${data.names.b} : ${data.videoUrl}`
-      : `Bonjour Melostudio, voici mon code de commande ${data.number} (${data.names.a} & ${data.names.b}). Lien de suivi : ${pageUrl}`;
+      ? `Voici notre vidéo Qidram (${data.number}) — ${data.names.a} & ${data.names.b} : ${data.videoUrl}`
+      : `Bonjour Qidram, voici mon code de commande ${data.number} (${data.names.a} & ${data.names.b}). Lien de suivi : ${pageUrl}`;
   const waHref = waNumber
     ? `https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`
     : `https://wa.me/?text=${encodeURIComponent(waText)}`;
@@ -234,7 +234,7 @@ export default function OrderTracker({ initial }: { initial: TrackedOrder }) {
               <span className="timeline__dot">{isReady ? <CheckSmallIcon /> : "2"}</span>
               <div>
                 <b>{isCreating && !isReady ? "Création en cours" : "Création de votre vidéo"}</b>
-                <span>Production sur mesure par Melostudio ({DELIVERY})</span>
+                <span>Production sur mesure par Qidram ({DELIVERY})</span>
               </div>
             </li>
             <li className={`timeline__step${isReady ? " is-done" : ""}`}>

@@ -1,5 +1,5 @@
 /**
- * Les quatre dessins de « Comment ça marche », faits pour Melostudio (SVG, aucune image à charger).
+ * Les quatre dessins de « Comment ça marche », faits pour Qidram (SVG, aucune image à charger).
  * Même trait, mêmes trois roses : contour --rose-mid, fond --rose-soft, accent --rose.
  */
 const line = {
