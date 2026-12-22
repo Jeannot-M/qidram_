@@ -82,7 +82,13 @@ export async function requestPayment(args: {
   }
 }
 
-export type CheckResult = { state: "paid" | "failed" | "pending"; providerReference?: string };
+/** Pourquoi un paiement n'est pas passé (affiché au client). */
+export type FailReason = "cancelled" | "declined" | "mismatch";
+
+export type CheckResult =
+  | { state: "paid"; providerReference?: string }
+  | { state: "failed"; reason: FailReason }
+  | { state: "pending" };
 
 /**
  * Demande à FlexPay l'état réel d'une transaction (on ne fait jamais confiance au seul callback).
@@ -107,6 +113,7 @@ export async function checkPayment(
     });
     const json = (await res.json().catch(() => ({}))) as {
       code?: string | number;
+      message?: string;
       transaction?: { status?: string | number; reference?: string; amount?: string | number; currency?: string };
     };
     const tx = json.transaction;
@@ -121,14 +128,18 @@ export async function checkPayment(
 
     const status = String(tx.status ?? "");
     if (status === "2") return { state: "pending" };
-    if (status !== "0") return { state: "failed" };
+    if (status !== "0") {
+      // 5 = annulé ; sinon on regarde le message (« cancelled », « annulé »…)
+      const cancelled = status === "5" || /cancel|annul/i.test(String(json.message ?? ""));
+      return { state: "failed", reason: cancelled ? "cancelled" : "declined" };
+    }
 
     const currency = expected.currency ?? "USD";
     const okAmount = Math.round(Number(tx.amount) * 100) >= Math.round(expected.amount * 100);
     const okCurrency = String(tx.currency ?? "").toUpperCase() === currency;
     if (!okAmount || !okCurrency) {
       console.warn("FlexPay: montant ou devise incorrects", { orderNumber, amount: tx.amount, currency: tx.currency, expected });
-      return { state: "failed" };
+      return { state: "failed", reason: "mismatch" };
     }
     return { state: "paid", providerReference: orderNumber };
   } catch {

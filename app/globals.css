@@ -918,3 +918,204 @@ p {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------- paiement : attente, échec, numéro ---------- */
+
+.phone-field {
+  position: relative;
+}
+
+.phone-field__prefix {
+  position: absolute;
+  top: 50%;
+  left: 0.95rem;
+  padding-right: 0.7rem;
+  border-right: 1.5px solid var(--line);
+  transform: translateY(-50%);
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.phone-field .input {
+  padding-left: 5.1rem;
+}
+
+.paybox {
+  padding-top: 0.25rem;
+}
+
+.paybox__kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.paybox__title {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.6rem, 6.5vw, 2rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.paybox__lead {
+  margin: 0.7rem 0 0;
+  color: var(--ink);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.paybox__safe {
+  margin: 0.5rem 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Le « ticket » : montant et numéro */
+.paybox__ticket {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.55rem 1rem;
+  align-items: baseline;
+  margin-top: 1.25rem;
+  padding: 1rem 1.1rem;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.paybox__ticket span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.paybox__ticket b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.paybox__ticket b:first-of-type {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.paybox__steps {
+  margin: 1.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paystep;
+}
+
+.paybox__steps li {
+  position: relative;
+  padding: 0 0 0.85rem 2.4rem;
+  counter-increment: paystep;
+  line-height: 1.45;
+}
+
+.paybox__steps li::before {
+  content: counter(paystep);
+  position: absolute;
+  left: 0;
+  top: -0.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.paybox__wait {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  font-weight: 700;
+}
+
+.paybox__time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.paybox__dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: paypulse 1.4s ease-in-out infinite;
+}
+
+@keyframes paypulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+.paybox__bar {
+  height: 4px;
+  margin-top: 0.6rem;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.paybox__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+
+.paybox__note {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.paybox .btn--ghost {
+  margin-top: 1.5rem;
+}
+
+.paybox .btn {
+  margin-top: 1.25rem;
+}
+
+.paybox__help {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paybox__dot { animation: none; }
+  .paybox__bar span { transition: none; }
+}
+
+/* Même boutons et titres que la fenêtre de commande */
+.paybox__title { font-family: var(--display); font-weight: 400; letter-spacing: -0.01em; }
+.paybox .btn { border-radius: 999px; background: #c01d62; color: #fff; font-weight: 600; min-height: 3.6rem; }
+.paybox .btn:hover { background: #a50e45; }
+.paybox .btn:disabled { background: #c46a8a; }
+.paybox .btn--ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+.paybox .btn--ghost:hover { background: var(--soft); }
+
+/* Le champ du formulaire de commande a ses propres marges : on garde la place du +243 */
+.sheet .phone-field .input,
+.phone-field .input {
+  padding-left: 5.1rem;
+}

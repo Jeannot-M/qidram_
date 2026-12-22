@@ -26,6 +26,7 @@ export type Order = {
     orderNumber?: string;
     providerReference?: string;
     mock?: boolean;
+    failReason?: "cancelled" | "declined" | "mismatch";
   };
   videoUrl?: string;
   note?: string;

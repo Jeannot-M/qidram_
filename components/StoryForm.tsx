@@ -11,6 +11,17 @@ import WhatsAppIcon from "./WhatsAppIcon";
 type Slot = "a" | "b";
 type Phase = "form" | "paying" | "failed" | "done";
 
+/** Temps laissé au client pour valider sur son téléphone. */
+const PAY_WINDOW = 4 * 60 * 1000;
+
+/** 0812345678 / 243812345678 -> +243 81 234 5678 */
+function displayPhone(input: string) {
+  let d = input.replace(/\D/g, "");
+  if (d.startsWith("243")) d = d.slice(3);
+  if (d.startsWith("0")) d = d.slice(1);
+  return d.length === 9 ? `+243 ${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5)}` : input;
+}
+
 /** Réduit une photo (1400 px max, JPEG) pour économiser la data. */
 async function shrink(file: File): Promise<File> {
   try {
@@ -132,7 +143,7 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouquets?: ReactNode }) {
+export default function StoryForm({ know, bouquets, page = false }: { know?: ReactNode; bouquets?: ReactNode; page?: boolean }) {
   const router = useRouter();
   const [photos, setPhotos] = useState<Partial<Record<Slot, File>>>({});
   const [a, setA] = useState("");
@@ -147,8 +158,11 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<Phase>("form");
   const [order, setOrder] = useState<{ id: string; number: string; mock: boolean } | null>(null);
+  /** Pourquoi le paiement n'est pas passé : annulé, refusé, pas de réponse, montant, ou démarrage. */
+  const [failReason, setFailReason] = useState<"cancelled" | "declined" | "mismatch" | "expired" | "start" | null>(null);
+  const [waitStart, setWaitStart] = useState(0);
+  const [now, setNow] = useState(0);
   const topRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -168,17 +182,13 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
     if (phase !== "form") topRef.current?.scrollIntoView({ block: "start" });
   }, [phase]);
 
-  function openSheet() {
-    setError("");
-    dialogRef.current?.showModal();
-  }
-
   function go(n: number) {
     setStep(n);
     setTried(false);
     setError("");
     requestAnimationFrame(() => {
       bodyRef.current?.scrollTo({ top: 0 });
+      if (page) window.scrollTo({ top: 0 });
       titleRef.current?.focus({ preventScroll: true });
     });
   }
@@ -233,9 +243,11 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
       }
       setOrder({ id: json.id, number: json.number, mock: json.mock });
       if (json.paymentStarted) {
+        setWaitStart(Date.now());
         setPhase("paying");
       } else {
         setError(json.error ?? "Le paiement n'a pas pu démarrer.");
+        setFailReason("start");
         setPhase("failed");
       }
     } catch {
@@ -270,15 +282,17 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
           return;
         }
         if (json.status === "failed") {
-          setError("Le paiement a été refusé ou annulé.");
+          setError("");
+          setFailReason(json.failReason ?? "declined");
           setPhase("failed");
           return;
         }
       } catch {
         /* réseau instable : on réessaie */
       }
-      if (Date.now() - startedAt > 4 * 60 * 1000) {
-        setError("Nous n'avons pas reçu la confirmation du paiement.");
+      if (Date.now() - startedAt > PAY_WINDOW) {
+        setError("");
+        setFailReason("expired");
         setPhase("failed");
         return;
       }
@@ -290,6 +304,12 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
       clearTimeout(timer);
     };
   }, [phase, order, a, b, router]);
+
+  useEffect(() => {
+    if (phase !== "paying") return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [phase]);
 
   async function retry() {
     if (!order) return;
@@ -306,6 +326,8 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
         setError(json.error ?? "Impossible de relancer le paiement.");
         return;
       }
+      setFailReason(null);
+      setWaitStart(Date.now());
       setPhase("paying");
     } catch {
       setError("Pas de connexion. Réessayez.");
@@ -327,38 +349,106 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
   );
 
   if (phase === "paying" && order) {
+    const left = Math.max(0, PAY_WINDOW - ((now || waitStart) - waitStart));
+    const mm = Math.floor(left / 60000);
+    const ss = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
     return (
       <div className="page">
         {brand}
-        <div className="state" role="status" aria-live="polite">
-          <h1>Confirmez sur votre téléphone</h1>
-          <p>
-            Une demande de paiement de {price} $ arrive sur le {phone}. Ouvrez-la et entrez votre code secret.
-          </p>
-          <div className="spinner" aria-hidden="true" />
-          {order.mock && <p>Mode démonstration : aucun argent n’est demandé.</p>}
-          <p>Ne fermez pas cette page.</p>
+        <div className="paybox" role="status" aria-live="polite">
+          <p className="paybox__kicker">Paiement en cours · commande {order.number}</p>
+          <h1 className="paybox__title">Confirmez sur votre téléphone</h1>
+
+          <div className="paybox__ticket">
+            <span>Montant</span>
+            <b>{price}&nbsp;$</b>
+            <span>Demande envoyée au</span>
+            <b>{displayPhone(phone)}</b>
+          </div>
+
+          <ol className="paybox__steps">
+            <li>Ouvrez la demande de paiement qui arrive sur ce téléphone.</li>
+            <li>Entrez votre code secret mobile money pour valider.</li>
+            <li>Restez ici : la page passe toute seule à l’étape suivante.</li>
+          </ol>
+
+          <div className="paybox__wait">
+            <span className="paybox__dot" aria-hidden="true" />
+            <span>En attente de votre confirmation</span>
+            <span className="paybox__time" aria-label={`Temps restant ${mm} minutes ${ss} secondes`}>{mm}:{ss}</span>
+          </div>
+          <div className="paybox__bar" aria-hidden="true">
+            <span style={{ transform: `scaleX(${left / PAY_WINDOW})` }} />
+          </div>
+
+          {order.mock && <p className="paybox__note">Mode démonstration : aucun argent n’est demandé.</p>}
+
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => {
+              setError("");
+              setFailReason(null);
+              setPhase("failed");
+            }}
+          >
+            Rien reçu ? Changer de numéro
+          </button>
         </div>
       </div>
     );
   }
 
   if (phase === "failed" && order) {
+    const copy = {
+      cancelled: { title: "Paiement annulé", text: "Vous avez annulé la demande. Aucun argent n’a été retiré." },
+      declined: { title: "Paiement refusé", text: "L’opérateur a refusé le paiement. Vérifiez votre solde (en dollars) et votre code secret, puis réessayez." },
+      expired: { title: "Pas de réponse", text: "La demande n’a pas été validée à temps. Si vous l’avez validée, votre commande se mettra à jour toute seule ; sinon, réessayez." },
+      mismatch: { title: "Paiement incomplet", text: "Le montant reçu ne correspond pas à votre commande. Contactez-nous avec votre numéro de commande." },
+      start: { title: "Le paiement n’a pas démarré", text: error || "La demande n’a pas pu être envoyée. Vérifiez le numéro et réessayez." },
+    } as const;
+    const msg = failReason ? copy[failReason] : { title: "Changer de numéro", text: "Entrez le numéro mobile money qui va payer, nous renvoyons la demande." };
     return (
       <div className="page">
         {brand}
-        <div className="state">
-          <h1>Le paiement n’a pas abouti</h1>
-          <p>{error || "Vérifiez votre numéro et votre solde, puis réessayez."} Vos photos et votre histoire sont bien reçues.</p>
-          <div className="retry">
-            <label className="field-label" htmlFor="retry-phone">
-              Numéro mobile money
-            </label>
-            <input id="retry-phone" className="input" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <div className="paybox">
+          <p className="paybox__kicker">Commande {order.number}</p>
+          <h1 className="paybox__title">{msg.title}</h1>
+          <p className="paybox__lead">{msg.text}</p>
+          <p className="paybox__safe">Vos photos et votre histoire sont bien reçues, rien n’est perdu.</p>
+
+          <label className="sheet__label" htmlFor="retry-phone">
+            Numéro mobile money
+          </label>
+          <div className="phone-field">
+            <span className="phone-field__prefix" aria-hidden="true">+243</span>
+            <input
+              id="retry-phone"
+              className="input"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="81 234 5678"
+              value={phone}
+              onChange={(e) => {
+                setPhone(e.target.value.slice(0, 20));
+                setError("");
+              }}
+            />
           </div>
-          <button className="btn" onClick={retry} disabled={busy}>
-            {busy ? "Un instant…" : `Payer ${price} $`}
+          {error && failReason !== "start" && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="btn" onClick={retry} disabled={busy || !phoneOk}>
+            {busy ? "Envoi de la demande…" : `Payer ${price} $`}
           </button>
+          {WHATSAPP && (
+            <a className="paybox__help" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Bonjour Qidram, j’ai un souci de paiement pour la commande ${order.number}.`)}`} target="_blank" rel="noreferrer">
+              Besoin d’aide ? Écrivez-nous sur WhatsApp
+            </a>
+          )}
         </div>
       </div>
     );
@@ -385,96 +475,7 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
 
   const last = step === 3;
 
-  return (
-    <div className="home">
-      {/* Sur téléphone, un seul bouton : il reste en bas de l'écran pendant toute la lecture. */}
-      <div className="read">
-      <header className="hero">
-        <div className="wrap">
-          {brand}
-          <div className="hero__grid">
-            <div className="hero__text">
-              <h1>
-                Votre histoire d’<em>amour</em>, en&nbsp;vidéo
-              </h1>
-              <p className="hero__lead">Le cadeau qu’on ne trouve dans aucune boutique&nbsp;: le film de votre rencontre.</p>
-            </div>
-            <div className="hero__art">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="hero__photo"
-                src="/couple-720.webp"
-                srcSet="/couple-720.webp 720w, /couple-1200.webp 1200w"
-                sizes="(min-width: 56rem) 28rem, 16rem"
-                width={720}
-                height={792}
-                fetchPriority="high"
-                alt="Un couple en pagne rit et danse pendant une fête dans une cour"
-              />
-              {bouquets}
-            </div>
-            <button type="button" className="cta hero__cta" onClick={openSheet}>
-              Commander ma vidéo
-              <Icon name="next" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-        <section className="how" aria-labelledby="how-title">
-          <div className="wrap">
-            <h2 id="how-title">Comment ça marche</h2>
-            <ol>
-              {HOW.map((h, n) => (
-                <li key={h.title}>
-                  <HowIcon name={h.icon} />
-                  <div>
-                    <h3>
-                      {n + 1}. {h.title}
-                    </h3>
-                    <p>{h.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <Showcase />
-
-        {know}
-
-        <section className="closing">
-          <div className="wrap">
-            <h2>Faites-lui revivre le jour où tout a commencé.</h2>
-          </div>
-        </section>
-        <div className="bar">
-          <button type="button" className="cta" onClick={openSheet}>
-            Commander ma vidéo
-            <Icon name="next" />
-          </button>
-        </div>
-      </div>
-
-      <footer className="foot">
-        {WA_LINK && (
-          <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className="wa-link">
-            <WhatsAppIcon />
-            Une question&nbsp;? Écrivez-nous
-          </a>
-        )}
-        <p>{BRAND}</p>
-      </footer>
-
-      <dialog
-        ref={dialogRef}
-        className="sheet"
-        aria-labelledby="sheet-title"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) dialogRef.current?.close();
-        }}
-      >
+  const orderForm = (
         <form className="sheet__form" onSubmit={submit} noValidate>
           <header className="sheet__head">
             <button type="button" className="sheet__icon" onClick={() => go(step - 1)} aria-label="Étape précédente" data-off={step === 0} tabIndex={step === 0 ? -1 : 0}>
@@ -490,7 +491,7 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
                 ))}
               </div>
             </div>
-            <button type="button" className="sheet__icon" onClick={() => dialogRef.current?.close()} aria-label="Fermer">
+            <button type="button" className="sheet__icon" onClick={() => router.push("/")} aria-label="Retour à l’accueil">
               <Icon name="close" />
             </button>
           </header>
@@ -612,6 +613,8 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
                   <p id="phone-help" className="sheet__help">
                     La demande de paiement arrive sur ce téléphone. Vous la confirmez avec votre code secret.
                   </p>
+                  <div className="phone-field">
+                  <span className="phone-field__prefix" aria-hidden="true">+243</span>
                   <input
                     id="phone"
                     className="input"
@@ -619,7 +622,7 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
                     inputMode="tel"
                     autoComplete="tel"
                     aria-describedby="phone-help"
-                    placeholder="0812345678"
+                    placeholder="81 234 5678"
                     value={phone}
                     onChange={(e) => {
                       setPhone(e.target.value.slice(0, 20));
@@ -627,6 +630,7 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
                     }}
                     aria-invalid={(tried || phone.length > 9) && !phoneOk}
                   />
+                  </div>
                   {(tried || phone.length > 9) && !phoneOk && <p className="field-error">Ce numéro semble incomplet.</p>}
 
                   <div className="agree">
@@ -663,7 +667,102 @@ export default function StoryForm({ know, bouquets }: { know?: ReactNode; bouque
             </button>
           </footer>
         </form>
-      </dialog>
+  );
+
+  // Page /commander : le formulaire seul, en pleine page.
+  if (page) {
+    return (
+      <div className="home page page--order">
+        {brand}
+        <section className="sheet sheet--page" aria-labelledby="sheet-title">
+          {orderForm}
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="home">
+      {/* Sur téléphone, un seul bouton : il reste en bas de l'écran pendant toute la lecture. */}
+      <div className="read">
+      <header className="hero">
+        <div className="wrap">
+          {brand}
+          <div className="hero__grid">
+            <div className="hero__text">
+              <h1>
+                Votre histoire d’<em>amour</em>, en&nbsp;vidéo
+              </h1>
+              <p className="hero__lead">Le cadeau qu’on ne trouve dans aucune boutique&nbsp;: le film de votre rencontre.</p>
+            </div>
+            <div className="hero__art">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="hero__photo"
+                src="/couple-720.webp"
+                srcSet="/couple-720.webp 720w, /couple-1200.webp 1200w"
+                sizes="(min-width: 56rem) 28rem, 16rem"
+                width={720}
+                height={792}
+                fetchPriority="high"
+                alt="Un couple en pagne rit et danse pendant une fête dans une cour"
+              />
+              {bouquets}
+            </div>
+            <Link href="/commander" className="cta hero__cta">
+              Commander ma vidéo
+              <Icon name="next" />
+            </Link>
+          </div>
+        </div>
+      </header>
+
+        <section className="how" aria-labelledby="how-title">
+          <div className="wrap">
+            <h2 id="how-title">Comment ça marche</h2>
+            <ol>
+              {HOW.map((h, n) => (
+                <li key={h.title}>
+                  <HowIcon name={h.icon} />
+                  <div>
+                    <h3>
+                      {n + 1}. {h.title}
+                    </h3>
+                    <p>{h.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <Showcase />
+
+        {know}
+
+        <section className="closing">
+          <div className="wrap">
+            <h2>Faites-lui revivre le jour où tout a commencé.</h2>
+          </div>
+        </section>
+        <div className="bar">
+          <Link href="/commander" className="cta">
+            Commander ma vidéo
+            <Icon name="next" />
+          </Link>
+        </div>
+      </div>
+
+      <footer className="foot">
+        {WA_LINK && (
+          <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className="wa-link">
+            <WhatsAppIcon />
+            Une question&nbsp;? Écrivez-nous
+          </a>
+        )}
+        <p>{BRAND}</p>
+      </footer>
+
     </div>
   );
 }

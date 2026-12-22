@@ -27,6 +27,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     o.createdAt = init.ok && init.mock ? new Date().toISOString() : o.createdAt;
     o.payment.attempts = attempt;
     o.payment.reference = reference;
+    o.payment.failReason = undefined;
     if (init.ok) {
       o.payment.orderNumber = init.orderNumber;
       o.payment.mock = init.mock;

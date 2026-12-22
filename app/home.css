@@ -1136,3 +1136,116 @@ html:has(.sheet[open]) {
     min-height: 2.9rem;
   }
 }
+
+/* ---------- La commande en pleine page (/commander) ---------- */
+
+.sheet.sheet--page {
+  position: static;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  animation: none;
+}
+
+.sheet--page .sheet__form {
+  height: auto;
+  max-height: none;
+}
+
+.sheet--page .sheet__head {
+  padding: 0.25rem 0 0.5rem;
+}
+
+.sheet--page .sheet__body {
+  overflow: visible;
+  padding: 1rem 0 1.5rem;
+}
+
+/* Le bouton reste sous le pouce pendant qu'on remplit */
+.sheet--page .sheet__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 0.9rem 0 max(1rem, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 40rem) {
+  .sheet.sheet--page {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    inset: auto;
+    border-radius: 0;
+  }
+
+  .sheet--page .sheet__body {
+    padding: 1.5rem 0 1.75rem;
+  }
+
+  .sheet--page .sheet__foot {
+    padding: 1rem 0 1.5rem;
+  }
+}
+
+@media (max-height: 620px) {
+  .sheet.sheet--page,
+  .sheet--page .sheet__form {
+    max-height: none;
+  }
+}
+
+@media (max-height: 480px) and (min-width: 36rem) {
+  .sheet.sheet--page {
+    position: static;
+    height: auto;
+  }
+
+  .sheet--page .sheet__form {
+    height: auto;
+  }
+}
+
+/* Page /commander : les deux cadres droits, côte à côte, même taille */
+.sheet--page .prints,
+.sheet.sheet--page .prints {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+  max-width: 26rem;
+  margin: 0.4rem auto 0;
+  padding-bottom: 0.25rem;
+}
+
+.sheet--page .print,
+.sheet--page .print + .print {
+  margin: 0;
+  padding: 0.5rem 0.5rem 0;
+  border: 1.5px solid var(--rose-soft);
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(165, 14, 69, 0.1);
+  transform: none;
+}
+
+.sheet--page .print:focus-within {
+  border-color: var(--rose);
+}
+
+.sheet--page .print__photo {
+  border-radius: 12px;
+}
+
+.sheet--page .print__name {
+  min-height: 3.3rem;
+  margin-top: 0.15rem;
+}
+
+@media (max-height: 620px) {
+  .sheet--page .prints {
+    max-width: 26rem;
+  }
+}

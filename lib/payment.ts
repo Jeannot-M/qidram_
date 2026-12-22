@@ -20,6 +20,7 @@ export async function refreshPayment(id: string): Promise<Order | undefined> {
       o.payment.providerReference = result.providerReference;
     } else {
       o.status = "failed";
+      o.payment.failReason = result.reason;
     }
   });
 }

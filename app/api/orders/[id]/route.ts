@@ -20,5 +20,6 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     payPhone: order.payPhone,
     videoUrl: order.status === "delivered" ? (order.videoUrl ?? null) : null,
     mock: Boolean(order.payment.mock),
+    failReason: order.status === "failed" ? (order.payment.failReason ?? "declined") : null,
   });
 }
