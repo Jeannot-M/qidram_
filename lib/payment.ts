@@ -7,7 +7,10 @@ import type { Order } from "./types";
 export async function refreshPayment(id: string): Promise<Order | undefined> {
   const order = await getOrder(id);
   if (!order || order.status !== "awaiting_payment" || !order.payment.orderNumber) return order;
-  const result = await checkPayment(order.payment.orderNumber, order.createdAt);
+  const result = await checkPayment(
+    { orderNumber: order.payment.orderNumber, reference: order.payment.reference },
+    { amount: order.price, currency: "USD", startedAt: order.createdAt },
+  );
   if (result.state === "pending") return order;
   return updateOrder(id, (o) => {
     if (o.status !== "awaiting_payment") return;
