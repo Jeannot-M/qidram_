@@ -1285,3 +1285,15 @@ html:has(.sheet[open]) {
 .sheet--page .sheet__head:not(:has(.sheet__icon[data-off="false"])) {
   display: none;
 }
+
+/* Champ prénom des cadres photo : pas de contour au clic.
+   Le cadre entier change de bordure à la place. */
+.sheet .print__name:focus,
+.sheet .print__name:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.sheet--page .print:has(.print__name:focus) {
+  border-color: var(--rose);
+}
