@@ -1269,3 +1269,19 @@ html:has(.sheet[open]) {
 .print__photo:hover {
   background: #f6eff2;
 }
+
+/* Page /commander : pas de barre d'étapes ni de croix.
+   Seule la flèche « étape précédente » reste, à partir de l'étape 2. */
+.sheet--page .sheet__progress,
+.sheet--page .sheet__head .sheet__icon[aria-label="Retour à l’accueil"],
+.sheet--page .sheet__head .sheet__icon[data-off="true"] {
+  display: none;
+}
+
+.sheet--page .sheet__head {
+  padding: 0;
+}
+
+.sheet--page .sheet__head:not(:has(.sheet__icon[data-off="false"])) {
+  display: none;
+}
