@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { MAX_SECONDS, MIN_SECONDS, priceFor, STEP_SECONDS, STORY_MAX, STORY_MIN } from "@/lib/config";
+import { MAX_SECONDS, MIN_SECONDS, DOSSIER_MAX, priceFor, STEP_SECONDS, STORY_MIN, VIDEO_FORMATS, type VideoFormat } from "@/lib/config";
 import { normalizePhone, requestPayment } from "@/lib/flexpay";
 import { rateLimiter } from "@/lib/rate-limit";
-import { createOrder, saveUpload, updateOrder } from "@/lib/store";
+import { createOrder, readDraft, saveDraft, saveUpload, updateOrder } from "@/lib/store";
 import type { Order } from "@/lib/types";
 
 const MAX_PHOTO = 8 * 1024 * 1024;
@@ -11,8 +11,9 @@ const MAX_PHOTO = 8 * 1024 * 1024;
 const schema = z.object({
   a: z.string().trim().min(1).max(40),
   b: z.string().trim().min(1).max(40),
-  story: z.string().trim().min(STORY_MIN).max(STORY_MAX),
+  story: z.string().trim().min(STORY_MIN).max(DOSSIER_MAX),
   seconds: z.coerce.number().int().min(MIN_SECONDS).max(MAX_SECONDS).multipleOf(STEP_SECONDS),
+  format: z.enum(Object.keys(VIDEO_FORMATS) as [VideoFormat, ...VideoFormat[]]).default("16:9"),
   phone: z.string().trim().min(8).max(20),
   accepted: z.literal(true),
 });
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
       b: form.get("b"),
       story: form.get("story"),
       seconds: form.get("seconds"),
+      format: form.get("format") ?? undefined,
       phone: form.get("phone"),
       accepted: form.get("accepted") === "oui",
     });
@@ -76,6 +78,7 @@ export async function POST(request: Request) {
       createdAt: new Date().toISOString(),
       status: "awaiting_payment",
       seconds: data.seconds,
+      format: data.format,
       price,
       names: { a: data.a, b: data.b },
       photos: { a: "", b: "", couple: "" },
@@ -90,6 +93,15 @@ export async function POST(request: Request) {
     const name = `${f.key}.${f.ext}`;
     await saveUpload(order.id, name, f.buf);
     photos[f.key] = name;
+  }
+
+  // La commande commencée sur le site devient une vraie commande : on la relie, sans bloquer si ça échoue.
+  const draftId = String(form.get("draft") ?? "");
+  try {
+    const draft = await readDraft(draftId);
+    if (draft) await saveDraft({ ...draft, step: "pay", progress: 100, orderNumber: order.number, updatedAt: new Date().toISOString() });
+  } catch (e) {
+    console.error("Brouillon non relié", e);
   }
 
   const init = await requestPayment({ phone, amount: price, reference: order.payment.reference });

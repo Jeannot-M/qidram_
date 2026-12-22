@@ -46,3 +46,6 @@ data/
 /previz_rencontre/
 /.impeccable/
 /.claude/
+
+# clé locale du MCP Qidram
+/mcp/qidram.env

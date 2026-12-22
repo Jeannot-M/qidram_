@@ -27,8 +27,10 @@ if (!useSupabase && process.env.VERCEL) {
 const TABLE = "melostudio_orders";
 const BUCKET = "melostudio-photos";
 const ID_RE = /^[a-f0-9]{24}$/;
-const PHOTO_RE = /^[a-z]+\.(jpg|png|webp)$/;
-const TYPES: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const PHOTO_RE = /^[a-z][a-z0-9]{0,15}\.(jpg|png|webp)$/;
+const BOOK_BUCKET = "melostudio-books";
+const PDF_RE = /^[a-z][a-z0-9-]{0,40}\.pdf$/;
+const TYPES: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf" };
 
 export function newId() {
   return randomBytes(12).toString("hex");
@@ -61,6 +63,8 @@ async function sb(pathAndQuery: string, init: RequestInit & { headers?: Record<s
 type Row = { id: string; number: string; status: string; version: number; data: Order };
 
 const rowOf = (o: Order) => ({ id: o.id, number: o.number, status: o.status, data: o });
+
+let bookBucketReady = false;
 
 const sbStore = {
   async list(): Promise<Order[]> {
@@ -111,6 +115,55 @@ const sbStore = {
       method: "POST",
       headers: { "Content-Type": TYPES[name.split(".")[1]] ?? "application/octet-stream", "x-upsert": "true" },
       body: new Uint8Array(data),
+    });
+  },
+
+  /** Crée une fois le bucket privé des livres PDF (les photos ont le leur). */
+  async ensureBookBucket() {
+    if (bookBucketReady) return;
+    const res = await fetch(`${SB_URL}/storage/v1/bucket`, {
+      method: "POST",
+      headers: sbHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        id: BOOK_BUCKET,
+        name: BOOK_BUCKET,
+        public: false,
+        file_size_limit: 52428800,
+        allowed_mime_types: ["application/pdf"],
+      }),
+      cache: "no-store",
+    });
+    // 200 : créé ; 400/409 : existe déjà
+    if (res.ok || res.status === 400 || res.status === 409) bookBucketReady = true;
+  },
+
+  async saveBook(orderId: string, name: string, data: Buffer) {
+    await this.ensureBookBucket();
+    await sb(`/storage/v1/object/${BOOK_BUCKET}/${orderId}/${name}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/pdf", "x-upsert": "true" },
+      body: new Uint8Array(data),
+    });
+  },
+
+  /** Lien temporaire vers un fichier privé (pour le fournisseur d'images ou le téléchargement). */
+  async signedUrl(bucket: string, orderId: string, name: string, seconds: number): Promise<string | undefined> {
+    const res = await fetch(`${SB_URL}/storage/v1/object/sign/${bucket}/${orderId}/${name}`, {
+      method: "POST",
+      headers: sbHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ expiresIn: seconds }),
+      cache: "no-store",
+    });
+    if (!res.ok) return undefined;
+    const json = (await res.json()) as { signedURL?: string };
+    return json.signedURL ? `${SB_URL}/storage/v1${json.signedURL}` : undefined;
+  },
+
+  async remove(orderId: string, name: string) {
+    await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${orderId}/${name}`, {
+      method: "DELETE",
+      headers: sbHeaders(),
+      cache: "no-store",
     });
   },
 
@@ -183,6 +236,10 @@ const fileStore = {
     await fs.writeFile(path.join(dir, name), data);
   },
 
+  async remove(orderId: string, name: string) {
+    await fs.rm(path.join(UPLOADS, orderId, name), { force: true });
+  },
+
   async readPhoto(orderId: string, name: string) {
     try {
       return await fs.readFile(path.join(UPLOADS, orderId, name));
@@ -232,11 +289,185 @@ export async function readPhoto(orderId: string, name: string): Promise<Buffer |
   return useSupabase ? sbStore.readPhoto(orderId, name) : fileStore.readPhoto(orderId, name);
 }
 
+/** Livre PDF terminé. */
+export async function saveBook(orderId: string, name: string, data: Buffer) {
+  if (!ID_RE.test(orderId) || !PDF_RE.test(name)) throw new Error("Nom de livre invalide.");
+  return useSupabase ? sbStore.saveBook(orderId, name, data) : fileStore.saveUpload(orderId, name, data);
+}
+
+/** Le PDF : un lien temporaire en ligne, ou le fichier lui-même en local. */
+export async function bookDownload(orderId: string, name: string): Promise<{ url: string } | { data: Buffer } | undefined> {
+  if (!ID_RE.test(orderId) || !PDF_RE.test(name)) return undefined;
+  if (useSupabase) {
+    const url = await sbStore.signedUrl(BOOK_BUCKET, orderId, name, 600);
+    return url ? { url } : undefined;
+  }
+  const data = await fileStore.readPhoto(orderId, name);
+  return data ? { data } : undefined;
+}
+
+/** Lien public temporaire vers une image (le fournisseur d'images doit pouvoir la lire). Hors Supabase : aucun. */
+export async function photoUrl(orderId: string, name: string, seconds = 3600): Promise<string | undefined> {
+  if (!useSupabase || !ID_RE.test(orderId) || !PHOTO_RE.test(name)) return undefined;
+  return sbStore.signedUrl(BUCKET, orderId, name, seconds);
+}
+
+export async function removePhoto(orderId: string, name: string) {
+  if (!ID_RE.test(orderId) || !PHOTO_RE.test(name)) return;
+  return useSupabase ? sbStore.remove(orderId, name) : fileStore.remove(orderId, name);
+}
+
+/** Les images peuvent-elles être lues par un service extérieur ? (seulement avec Supabase) */
+export const canShareFiles = useSupabase;
+
 /** Rang dans la file (1 = prochain). Seules les commandes payées et non livrées comptent. */
 export function queuePosition(all: Order[], order: Order): number | undefined {
-  if (order.status !== "paid" && order.status !== "in_production") return undefined;
+  if (order.kind === "book" || (order.status !== "paid" && order.status !== "in_production")) return undefined;
   const queue = all
-    .filter((o) => o.status === "paid" || o.status === "in_production")
+    .filter((o) => o.kind !== "book" && (o.status === "paid" || o.status === "in_production"))
     .sort((a, b) => (a.paidAt ?? a.createdAt).localeCompare(b.paidAt ?? b.createdAt));
   return queue.findIndex((o) => o.id === order.id) + 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Réglages privés (clés API saisies dans l'admin)                     */
+/* ------------------------------------------------------------------ */
+
+const SETTINGS_BUCKET = "melostudio-settings";
+const SETTINGS_FILE = "keys.bin";
+let settingsBucketReady = false;
+
+async function ensureSettingsBucket() {
+  if (settingsBucketReady) return;
+  const res = await fetch(`${SB_URL}/storage/v1/bucket`, {
+    method: "POST",
+    headers: sbHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ id: SETTINGS_BUCKET, name: SETTINGS_BUCKET, public: false, file_size_limit: 65536 }),
+    cache: "no-store",
+  });
+  if (res.ok || res.status === 400 || res.status === 409) settingsBucketReady = true;
+}
+
+/** Le fichier chiffré des réglages, tel quel. */
+export async function readSettingsBlob(): Promise<Buffer | undefined> {
+  if (useSupabase) {
+    const res = await fetch(`${SB_URL}/storage/v1/object/authenticated/${SETTINGS_BUCKET}/${SETTINGS_FILE}`, {
+      headers: sbHeaders(),
+      cache: "no-store",
+    });
+    return res.ok ? Buffer.from(await res.arrayBuffer()) : undefined;
+  }
+  try {
+    return await fs.readFile(path.join(DIR, SETTINGS_FILE));
+  } catch {
+    return undefined;
+  }
+}
+
+export async function saveSettingsBlob(data: Buffer) {
+  if (useSupabase) {
+    await ensureSettingsBucket();
+    const res = await fetch(`${SB_URL}/storage/v1/object/${SETTINGS_BUCKET}/${SETTINGS_FILE}`, {
+      method: "POST",
+      headers: sbHeaders({ "Content-Type": "application/octet-stream", "x-upsert": "true" }),
+      body: new Uint8Array(data),
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`Enregistrement des réglages impossible (${res.status}).`);
+    return;
+  }
+  await fs.mkdir(DIR, { recursive: true });
+  await fs.writeFile(path.join(DIR, SETTINGS_FILE), data);
+}
+
+/* ------------------------------------------------------------------ */
+/* Commandes commencées (brouillons)                                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Une commande de film commencée sur le site, qu'elle soit payée ou non.
+ * Seulement de quoi suivre l'avancée : ni photo, ni histoire, ni numéro de téléphone.
+ */
+export type Draft = {
+  id: string;
+  step: string;
+  progress: number;
+  names: { a: string; b: string };
+  occasion?: string;
+  style?: string;
+  format?: string;
+  seconds?: number;
+  orderNumber?: string;
+  startedAt: string;
+  updatedAt: string;
+};
+
+const DRAFT_BUCKET = "melostudio-drafts";
+const DRAFT_RE = /^[a-z0-9]{16,32}$/;
+let draftBucketReady = false;
+
+async function ensureDraftBucket() {
+  if (draftBucketReady) return;
+  const res = await fetch(`${SB_URL}/storage/v1/bucket`, {
+    method: "POST",
+    headers: sbHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ id: DRAFT_BUCKET, name: DRAFT_BUCKET, public: false, file_size_limit: 16384 }),
+    cache: "no-store",
+  });
+  if (res.ok || res.status === 400 || res.status === 409) draftBucketReady = true;
+}
+
+export async function readDraft(id: string): Promise<Draft | undefined> {
+  if (!DRAFT_RE.test(id)) return undefined;
+  if (useSupabase) {
+    const res = await fetch(`${SB_URL}/storage/v1/object/authenticated/${DRAFT_BUCKET}/${id}.json`, { headers: sbHeaders(), cache: "no-store" });
+    return res.ok ? ((await res.json()) as Draft) : undefined;
+  }
+  try {
+    return JSON.parse(await fs.readFile(path.join(DIR, "drafts", `${id}.json`), "utf8")) as Draft;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function saveDraft(d: Draft) {
+  if (!DRAFT_RE.test(d.id)) throw new Error("Brouillon invalide.");
+  const body = JSON.stringify(d);
+  if (useSupabase) {
+    await ensureDraftBucket();
+    const res = await fetch(`${SB_URL}/storage/v1/object/${DRAFT_BUCKET}/${d.id}.json`, {
+      method: "POST",
+      headers: sbHeaders({ "Content-Type": "application/json", "x-upsert": "true" }),
+      body,
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`Brouillon non enregistré (${res.status}).`);
+    return;
+  }
+  await fs.mkdir(path.join(DIR, "drafts"), { recursive: true });
+  await fs.writeFile(path.join(DIR, "drafts", `${d.id}.json`), body);
+}
+
+/** Les commandes commencées, les plus récentes d'abord. */
+export async function listDrafts(limit = 100): Promise<Draft[]> {
+  let ids: string[] = [];
+  if (useSupabase) {
+    await ensureDraftBucket();
+    const res = await fetch(`${SB_URL}/storage/v1/object/list/${DRAFT_BUCKET}`, {
+      method: "POST",
+      headers: sbHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ prefix: "", limit, sortBy: { column: "updated_at", order: "desc" } }),
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    ids = ((await res.json()) as { name: string }[]).map((f) => f.name.replace(/\.json$/, ""));
+  } else {
+    try {
+      ids = (await fs.readdir(path.join(DIR, "drafts"))).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
+    } catch {
+      return [];
+    }
+  }
+  const all = (await Promise.all(ids.filter((id) => DRAFT_RE.test(id)).map(readDraft))).filter((d): d is Draft => Boolean(d));
+  return all.sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)).slice(0, limit);
 }

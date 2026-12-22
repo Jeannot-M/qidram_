@@ -47,6 +47,8 @@ export const orderLength = (o: { seconds?: number; plan?: OldPlan }) =>
 
 export const STORY_MIN = 40;
 export const STORY_MAX = 3000;
+/** Le dossier complet d'une commande de film (toutes les réponses étiquetées) : assez large pour ne jamais couper la fin. */
+export const DOSSIER_MAX = 9000;
 
 /** Conditions affichées avant l'envoi. Texte provisoire, à faire relire. */
 export const CONDITIONS = [
@@ -67,3 +69,12 @@ export const CONDITIONS = [
  */
 export type Example = { title: string; video: string; poster: string; quote?: string };
 export const EXAMPLES: Example[] = [];
+
+/** Le format du film, choisi par le couple selon l'endroit où il sera montré. */
+export const VIDEO_FORMATS = {
+  "16:9": { label: "Horizontal 16:9", where: "Horizontal", hint: "L’image est large, comme un écran de télévision." },
+  "9:16": { label: "Vertical 9:16", where: "Vertical", hint: "L’image est haute, comme l’écran d’un téléphone." },
+  "1:1": { label: "Carré 1:1", where: "Carré", hint: "L’image est aussi large que haute." },
+} as const;
+export type VideoFormat = keyof typeof VIDEO_FORMATS;
+export const isVideoFormat = (v: unknown): v is VideoFormat => typeof v === "string" && v in VIDEO_FORMATS;

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Sansita } from "next/font/google";
 import "./globals.css";
+import { Suspense } from "react";
 import WhatsAppFab from "@/components/WhatsAppFab";
+import TopLoader from "@/components/TopLoader";
 
 const body = Figtree({
   subsets: ["latin", "latin-ext"],
@@ -34,6 +36,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={`${body.variable} ${display.variable}`}>
       <body>
+        <Suspense fallback={null}>
+          <TopLoader />
+        </Suspense>
         {children}
         <WhatsAppFab />
       </body>

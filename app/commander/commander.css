@@ -1,0 +1,994 @@
+/* La commande vidéo : une question par écran, dans le même esprit que le livre. */
+
+.wz__names {
+  display: grid;
+  gap: 0.4rem;
+}
+.wz__amp {
+  justify-self: center;
+  color: var(--cz-rose);
+  font-family: var(--tale);
+  font-size: 1.6rem;
+  font-style: italic;
+  line-height: 1;
+}
+
+.wz__area {
+  width: 100%;
+  padding: 0.95rem 1rem;
+  border: 1.5px solid var(--cz-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--cz-ink);
+  font: inherit;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+.wz__area:focus {
+  border-color: var(--cz-rose);
+  outline: none;
+  box-shadow: 0 0 0 4px var(--cz-rose-soft);
+}
+.cz__ideas + .wz__area {
+  margin-top: 0.8rem;
+}
+.wz__count {
+  margin: 0.4rem 0 0;
+  color: var(--cz-muted);
+  font-size: 0.82rem;
+}
+.wz__count[data-ok="true"] {
+  color: #1f8a55;
+}
+
+.wz__frame {
+  display: block;
+  width: 3.2rem;
+  max-height: 3.2rem;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  color: var(--cz-rose);
+  background: var(--cz-rose-soft);
+}
+.wz__frame[style*="9 / 16"] {
+  width: auto;
+  height: 3.2rem;
+}
+
+
+.wz__poster {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 22rem);
+  max-height: 26rem;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #241a1e;
+  box-shadow: 0 24px 50px -28px rgba(36, 26, 30, 0.6);
+}
+.wz__poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.05);
+}
+.wz__poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, rgba(20, 12, 16, 0.72));
+}
+.wz__poster-title {
+  position: absolute;
+  right: 0;
+  bottom: 0.9rem;
+  left: 0;
+  z-index: 1;
+  color: #fff;
+  font-family: var(--tale);
+  font-size: 1.35rem;
+  text-align: center;
+}
+.wz__poster-title i {
+  color: #ffc2d6;
+}
+
+@media (min-width: 640px) {
+  .wz__names {
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+}
+
+/* L'affiche garde la forme du film sans repousser le paiement trop bas. */
+.wz__poster {
+  width: auto;
+  height: 15rem;
+  max-width: 100%;
+  max-height: none;
+}
+@media (min-width: 640px) {
+  .wz__poster {
+    height: 20rem;
+  }
+}
+
+/* Les deux photos côte à côte, une carte pour chacun. */
+.wz__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) auto minmax(0, 10rem);
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+.wz__card {
+  display: grid;
+  gap: 0.45rem;
+  justify-items: center;
+  min-width: 0;
+}
+.wz__card .cz__drop {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  min-height: 0;
+  padding: 0.5rem;
+  gap: 0.15rem;
+}
+.wz__card .cz__drop-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  margin-bottom: 0.15rem;
+}
+.wz__card .cz__drop small {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.wz__card .cz__drop-change {
+  font-size: 0.74rem;
+}
+.wz__who {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--tale);
+  font-size: 1.05rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wz__who[data-ok="true"] span {
+  color: #1f8a55;
+}
+.wz__heart {
+  padding-bottom: 1.8rem;
+  color: var(--cz-rose);
+  font-family: var(--tale);
+  font-size: 1.5rem;
+  font-style: italic;
+}
+.wz__pair + .cz__error,
+.wz__pair ~ .cz__go {
+  margin-top: 1rem;
+}
+
+/* Le lieu de la rencontre : de grands boutons faciles à toucher. */
+.wz__places {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  width: 100%;
+}
+.wz__place {
+  min-height: 3.6rem;
+  padding: 0.7rem 0.8rem;
+  border: 1.5px solid var(--cz-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--cz-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.wz__place:hover {
+  border-color: #d9b7c3;
+}
+.wz__place[aria-pressed="true"] {
+  border-color: var(--cz-rose);
+  background: var(--cz-rose-soft);
+}
+.wz__place:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.wz__other {
+  display: grid;
+  gap: 0.8rem;
+  width: 100%;
+  margin-top: 1rem;
+}
+
+/* Le récit guidé : chaque champ porte sa question. */
+.wz__field {
+  text-align: left;
+}
+.wz__field {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  margin-top: 0.9rem;
+}
+.wz__field > span {
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+.wz__field > small {
+  margin-top: -0.15rem;
+  color: var(--cz-muted);
+  font-size: 0.84rem;
+}
+.wz__input {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1.5px solid var(--cz-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--cz-ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.wz__input:focus,
+.wz__area:focus {
+  border-color: var(--cz-rose);
+  outline: none;
+}
+.wz__meet .wz__area {
+  margin-top: 0.15rem;
+}
+
+/* Les durées : une ligne par choix, le prix bien visible à droite. */
+.wz__rule {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: var(--cz-rose-soft);
+  text-align: center;
+}
+.wz__rule b {
+  font-size: 1.02rem;
+}
+.wz__rule span {
+  color: var(--cz-muted);
+  font-size: 0.88rem;
+}
+.wz__lengths {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+}
+.wz__length {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.6rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid var(--cz-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--cz-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.wz__length:hover {
+  border-color: #d9b7c3;
+}
+.wz__length[aria-pressed="true"] {
+  border-color: var(--cz-rose);
+  background: var(--cz-rose-soft);
+}
+.wz__length[data-tip="true"] {
+  border-color: #e7b9c9;
+}
+.wz__length[data-tip="true"]::after {
+  content: "Conseillé";
+  position: absolute;
+  top: -0.55rem;
+  right: 0.8rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--cz-rose);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.wz__length-time {
+  font-family: var(--tale);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.wz__length-what {
+  display: grid;
+  min-width: 0;
+}
+.wz__length-what b {
+  font-size: 0.9rem;
+}
+.wz__length-what small {
+  overflow: hidden;
+  color: var(--cz-muted);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wz__length-price {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.wz__recap-detail dd {
+  color: var(--cz-muted);
+  font-size: 0.88rem;
+}
+@media (min-width: 640px) {
+  .wz__places {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .wz__place:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  .wz__length-what small {
+    white-space: normal;
+  }
+}
+
+/* Durées : le texte se lit en entier, sur deux lignes si besoin. */
+.wz__lengths {
+  gap: 0.4rem;
+}
+.wz__length {
+  grid-template-columns: 3.9rem 1fr auto;
+  gap: 0.6rem;
+  padding: 0.55rem 0.8rem;
+}
+.wz__length-time {
+  font-size: 0.98rem;
+}
+.wz__length-what small {
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.3;
+}
+.wz__rule {
+  margin-bottom: 0.8rem;
+  padding: 0.6rem 0.9rem;
+}
+.wz__length {
+  grid-template-columns: 4.5rem 1fr auto;
+}
+.wz__length-time {
+  white-space: nowrap;
+}
+
+/* L'occasion : une carte par choix, le titre et une ligne d'explication. */
+.wz__occasions {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+.wz__occasion {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.8rem 1rem;
+  border: 1.5px solid var(--cz-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--cz-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.wz__occasion:hover {
+  border-color: #d9b7c3;
+}
+.wz__occasion[aria-pressed="true"] {
+  border-color: var(--cz-rose);
+  background: var(--cz-rose-soft);
+}
+.wz__occasion b {
+  font-family: var(--tale);
+  font-size: 1.06rem;
+}
+.wz__occasion span {
+  color: var(--cz-muted);
+  font-size: 0.84rem;
+}
+.wz__ask {
+  display: contents;
+}
+.wz__input--big {
+  padding: 1rem 1.1rem;
+  font-size: 1.08rem;
+}
+@media (min-width: 640px) {
+  .wz__occasions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Formats : trois cartes côte à côte, juste la forme et son nom. */
+.wz__formats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+.wz__format {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 1rem 0.4rem 0.9rem;
+  border: 1.5px solid var(--cz-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--cz-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.wz__format:hover {
+  border-color: #d9b7c3;
+}
+.wz__format[aria-pressed="true"] {
+  border-color: var(--cz-rose);
+  background: var(--cz-rose-soft);
+}
+.wz__format-box {
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+}
+.wz__format .wz__frame {
+  max-height: none;
+  width: auto;
+  height: auto;
+  max-width: 3.4rem;
+  max-height: 3.4rem;
+  min-width: 0;
+}
+.wz__format .wz__frame[style*="16 / 9"] {
+  width: 3.4rem;
+}
+.wz__format .wz__frame[style*="9 / 16"] {
+  height: 3.4rem;
+}
+.wz__format .wz__frame[style*="1 / 1"] {
+  width: 2.6rem;
+}
+.wz__format b {
+  font-size: 0.98rem;
+}
+
+/* Durée : un grand chiffre, deux boutons et un curseur ; le prix reste discret. */
+.wz__dial {
+  display: grid;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 1.3rem 1.1rem 1.1rem;
+  border: 1.5px solid var(--cz-line);
+  border-radius: 20px;
+  background: #fff;
+}
+.wz__dial-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+}
+.wz__dial-btn {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1.5px solid var(--cz-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--cz-ink);
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.wz__dial-btn:hover:not(:disabled) {
+  border-color: var(--cz-rose);
+}
+.wz__dial-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.wz__dial-time {
+  font-family: var(--tale);
+  font-size: 2.3rem;
+  font-weight: 600;
+  text-align: center;
+}
+.wz__dial-range {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--cz-rose) var(--fill), var(--cz-line) var(--fill));
+  appearance: none;
+  cursor: pointer;
+}
+.wz__dial-range::-webkit-slider-thumb {
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--cz-rose);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  appearance: none;
+}
+.wz__dial-range::-moz-range-thumb {
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--cz-rose);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+.wz__dial-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -0.5rem;
+  color: var(--cz-muted);
+  font-size: 0.78rem;
+}
+.wz__dial-what {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--cz-line);
+  text-align: center;
+}
+.wz__dial-what b {
+  font-size: 0.98rem;
+}
+.wz__dial-what span {
+  color: var(--cz-muted);
+  font-size: 0.88rem;
+}
+.wz__dial-price {
+  margin: 0.9rem 0 0;
+  color: var(--cz-muted);
+  font-size: 0.92rem;
+}
+.wz__dial-price b {
+  color: var(--cz-ink);
+}
+.wz__dial-price + .cz__go {
+  margin-top: 1rem;
+}
+
+/* ——— Icônes dessinées ——— */
+.wz__ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 11px;
+  background: var(--cz-rose-soft);
+  color: var(--cz-rose);
+}
+.wz__ico--big {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 13px;
+}
+[aria-pressed="true"] > .wz__ico {
+  background: var(--cz-rose);
+  color: #fff;
+}
+
+/* Choix avec icône : l'icône à gauche, le texte à côté. */
+.wz__place[data-icon="true"] {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.4rem;
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+}
+.wz__place[data-icon="true"]:last-child:nth-child(odd) {
+  justify-content: center;
+}
+
+/* Occasions : icône, titre, une ligne. */
+.wz__occasion {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.7rem 0.85rem;
+}
+.wz__occasion-text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.wz__occasion-text b {
+  font-family: var(--tale);
+  font-size: 1.02rem;
+  line-height: 1.2;
+}
+.wz__occasion-text small {
+  color: var(--cz-muted);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+/* Styles : quatre cartes en deux colonnes. */
+.wz__styles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  width: 100%;
+}
+.wz__style {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.35rem;
+  padding: 0.8rem;
+  border: 1.5px solid var(--cz-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--cz-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.wz__style:hover {
+  border-color: #d9b7c3;
+}
+.wz__style[aria-pressed="true"] {
+  border-color: var(--cz-rose);
+  background: var(--cz-rose-soft);
+}
+.wz__style b {
+  margin-top: 0.15rem;
+  font-size: 0.95rem;
+}
+.wz__style small {
+  color: var(--cz-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+/* Formats : la taille en pixels sous le nom. */
+.wz__format small {
+  margin-top: -0.4rem;
+  color: var(--cz-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Durée : le prix se lit en même temps que les minutes. */
+.wz__dial-read {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+}
+.wz__dial-time {
+  line-height: 1;
+}
+.wz__dial-cost {
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: var(--cz-rose-soft);
+  color: var(--cz-rose);
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ——— Mobile : tout plus resserré, rien de trop gros ——— */
+@media (max-width: 639px) {
+  .wz-root .cz__step {
+    padding-top: 1.4rem;
+    padding-bottom: 2rem;
+  }
+  .wz-root .cz__q {
+    font-size: clamp(1.65rem, 7.2vw, 2.1rem);
+    line-height: 1.12;
+  }
+  .wz-root .cz__sub {
+    margin: 0.55rem 0 1.25rem;
+    font-size: 0.94rem;
+  }
+  .wz-root .cz__go {
+    min-height: 3.1rem;
+    font-size: 1rem;
+  }
+  .wz-root .wz__place {
+    font-size: 0.88rem;
+  }
+  .wz-root .wz__dial {
+    padding: 1rem 0.9rem 0.9rem;
+  }
+  .wz-root .wz__dial-time {
+    font-size: 2rem;
+  }
+  .wz-root .wz__dial-btn {
+    width: 2.7rem;
+    height: 2.7rem;
+  }
+  .wz-root .wz__area {
+    font-size: 0.98rem;
+  }
+}
+@media (max-width: 639px) {
+  .wz-root .wz__occasions {
+    gap: 0.45rem;
+  }
+  .wz-root .wz__occasion {
+    padding: 0.6rem 0.8rem;
+  }
+}
+.wz__places[data-wide="true"] {
+  grid-template-columns: 1fr;
+}
+.wz__places[data-wide="true"] .wz__place:last-child:nth-child(odd) {
+  justify-content: flex-start;
+}
+
+/* Icônes sans fond ni rouge : un simple trait couleur encre. */
+.wz__ico,
+.wz__ico--big,
+[aria-pressed="true"] > .wz__ico {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: var(--cz-ink);
+}
+.wz__format .wz__frame {
+  border-color: var(--cz-ink);
+  background: none;
+  color: var(--cz-ink);
+}
+.wz__dial-cost {
+  background: #f3efee;
+  color: var(--cz-ink);
+}
+.wz__price-rule b {
+  color: var(--cz-ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Photos du couple : des cadres plus larges que hauts. */
+.wz__pair {
+  grid-template-columns: minmax(0, 16rem) auto minmax(0, 16rem);
+  gap: 0.75rem;
+}
+.wz__card .cz__drop {
+  aspect-ratio: 1 / 1;
+}
+@media (max-width: 639px) {
+  .wz__pair {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+}
+
+/* Le dernier choix seul sur sa ligne (ex. « Ailleurs ») se place au centre, à la même largeur. */
+.wz__places:not([data-wide="true"]) .wz__place:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 0.275rem);
+}
+@media (min-width: 640px) {
+  .wz__places:not([data-wide="true"]) .wz__place:last-child:nth-child(odd) {
+    grid-column: auto;
+    width: auto;
+    justify-self: stretch;
+  }
+  .wz__places:not([data-wide="true"]) .wz__place:last-child:nth-child(3n + 1) {
+    grid-column: 2;
+  }
+}
+
+/* =====================================================================
+   Proportions, mobile d'abord.
+   Téléphone : le bouton reste sous le pouce, en bas de l'écran.
+   Petits Android (hauteur ≤ 700 px) : tout se resserre pour tenir.
+   Tablette et ordinateur : des titres mesurés, le contenu au centre.
+   ===================================================================== */
+
+/* — Téléphone — */
+@media (max-width: 639px) {
+  .wz-root .cz__bar {
+    padding: 0.8rem 0;
+  }
+  .wz-root .cz__progress {
+    margin-top: 0.35rem;
+  }
+  .wz-root .cz__step {
+    padding-bottom: calc(1.1rem + env(safe-area-inset-bottom));
+  }
+  /* Le formulaire prend la hauteur libre, le bouton descend en bas, sous le pouce. */
+  .wz-root .cz__step > .cz__form,
+  .wz-root .cz__step > .wz__other,
+  .wz-root .cz__step > .wz__ask > .cz__form,
+  .wz-root .cz__step > .wz__ask > .wz__other {
+    flex: 1;
+    row-gap: 0.25rem;
+  }
+  .wz-root .cz__step .wz__other {
+    display: flex;
+    flex-direction: column;
+  }
+  .wz-root .cz__step > .cz__go,
+  .wz-root .cz__step > .cz__form > .cz__go,
+  .wz-root .cz__step > .wz__other > .cz__go,
+  .wz-root .cz__step > .wz__ask > .cz__form > .cz__go,
+  .wz-root .cz__step > .wz__ask > .wz__other > .cz__go {
+    width: 100%;
+    max-width: 22rem;
+    margin-top: auto;
+  }
+  .wz-root .cz__step .cz__form > .cz__go,
+  .wz-root .cz__step .wz__other > .cz__go {
+    align-self: center;
+  }
+  /* Une marge minimale entre le contenu et le bouton, même quand tout est plein. */
+  .wz-root .cz__step .cz__form > :not(.cz__go):nth-last-child(2),
+  .wz-root .cz__step > :not(.cz__go):nth-last-child(2):has(+ .cz__go) {
+    margin-bottom: 1.25rem;
+  }
+
+  /* Occasions : six cartes qui tiennent sur un petit écran. */
+  .wz-root .wz__occasions {
+    gap: 0.4rem;
+  }
+  .wz-root .wz__occasion {
+    gap: 0.7rem;
+    padding: 0.55rem 0.75rem;
+  }
+  .wz-root .wz__ico--big {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+  .wz-root .wz__occasion-text b {
+    font-size: 0.98rem;
+  }
+  .wz-root .wz__occasion-text small {
+    font-size: 0.78rem;
+  }
+
+  /* Paiement : l'affiche s'adapte à la hauteur, le reste remonte. */
+  .wz-root .wz__poster {
+    height: clamp(8.5rem, 27svh, 14rem);
+  }
+  .wz-root .wz__poster-title {
+    bottom: 0.6rem;
+    font-size: 1.1rem;
+  }
+  .wz-root .cz__agree input {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+}
+
+/* — Petits téléphones (hauteur ≤ 700 px, la majorité des Android d'entrée de gamme) — */
+@media (max-width: 639px) and (max-height: 700px) {
+  .wz-root .cz__bar {
+    padding: 0.55rem 0;
+  }
+  .wz-root .cz__mood {
+    margin-top: 0.45rem;
+    font-size: 0.8rem;
+  }
+  .wz-root .cz__step {
+    padding-top: 0.9rem;
+  }
+  .wz-root .cz__q {
+    font-size: clamp(1.5rem, 6.6vw, 1.85rem);
+  }
+  .wz-root .cz__sub {
+    margin: 0.4rem 0 0.95rem;
+    font-size: 0.9rem;
+  }
+  .wz-root .wz__occasion {
+    padding: 0.45rem 0.7rem;
+  }
+  .wz-root .wz__ico--big {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+  .wz-root .wz__occasion-text small {
+    font-size: 0.74rem;
+    line-height: 1.25;
+  }
+  .wz-root .wz__place[data-icon="true"] {
+    min-height: 3rem;
+  }
+  .wz-root textarea {
+    min-height: 8.5rem;
+  }
+}
+
+/* — Tablette et ordinateur — */
+@media (min-width: 640px) {
+  /* Des titres à la mesure du contenu, au lieu de 58 px partout. */
+  .wz-root .cz__q {
+    font-size: clamp(2.15rem, 3.6vw, 2.85rem);
+    line-height: 1.08;
+  }
+  .wz-root .cz__sub {
+    margin: 0.75rem 0 1.75rem;
+    font-size: 1.02rem;
+  }
+  /* Le contenu se place au centre de l'écran plutôt que collé en haut. */
+  .wz-root .cz__step {
+    justify-content: safe center;
+    padding-top: 1.5rem;
+    padding-bottom: 4.5rem;
+  }
+  .wz-root .cz__step:has(.cz__ready) {
+    justify-content: flex-start;
+    padding-bottom: 2rem;
+  }
+  .wz-root .wz__occasion {
+    padding: 0.85rem 1rem;
+  }
+  .wz-root .wz__styles {
+    max-width: 38rem;
+  }
+  .wz-root .wz__occasions {
+    max-width: 44rem;
+  }
+}
+
+/* — Paiement sur grand écran : tout tient sans faire défiler — */
+@media (min-width: 768px) {
+  .wz-root .cz__ready {
+    gap: 2.5rem;
+  }
+  .wz-root .wz__poster {
+    height: clamp(15rem, 52svh, 24rem);
+  }
+  .wz-root .cz__ready-side {
+    gap: 0.5rem;
+  }
+  .wz-root .cz__step:has(.cz__ready) {
+    padding-top: 0.75rem;
+  }
+  .wz-root .cz__ready-side .cz__q {
+    max-width: none;
+    font-size: clamp(1.6rem, 2.3vw, 2rem);
+  }
+  .wz-root .cz__ready .cz__recap div {
+    padding: 0.42rem 0;
+  }
+  .wz-root .cz__ready .cz__agree {
+    min-height: 2.5rem;
+  }
+  .wz-root .cz__ready .cz__recap-total dd {
+    font-size: 1.3rem;
+  }
+  .wz-root .cz__ready .cz__agree {
+    margin-top: 0.25rem;
+  }
+}

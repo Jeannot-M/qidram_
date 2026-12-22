@@ -1,12 +1,16 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import OrderTracker from "@/components/OrderTracker";
+import BookTracker from "@/components/book/BookTracker";
+import { PICTURE_KEYS } from "@/lib/book/engine";
+import "../../home.css";
+import "../../livre/livre.css";
 import { BRAND, orderLength } from "@/lib/config";
 import { refreshPayment } from "@/lib/payment";
 import { listOrders, queuePosition } from "@/lib/store";
 
 export const metadata: Metadata = {
-  title: "Suivi de votre vidéo · Qidram",
+  title: "Suivi de votre commande · Qidram",
   robots: { index: false, follow: false },
 };
 
@@ -29,6 +33,33 @@ export default async function SuiviOrderPage({ params }: PageProps<"/suivi/[id]"
             Retrouver ma commande
           </Link>
         </div>
+      </main>
+    );
+  }
+
+  if (order.kind === "book" && order.book) {
+    const j = order.job;
+    return (
+      <main>
+        <BookTracker
+          initial={{
+            id: order.id,
+            number: order.number,
+            status: order.status,
+            child: order.book.child,
+            theme: order.book.theme,
+            book: j
+              ? {
+                  stage: j.stage,
+                  title: j.story?.title ?? null,
+                  pictures: PICTURE_KEYS.filter((k) => j.pictures[k]?.file),
+                  total: PICTURE_KEYS.length,
+                  demo: j.demo,
+                  pdf: j.stage === "done" ? `/api/livre/${order.id}/pdf` : null,
+                }
+              : null,
+          }}
+        />
       </main>
     );
   }

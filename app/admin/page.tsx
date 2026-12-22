@@ -4,7 +4,7 @@ import AdminLogin from "@/components/AdminLogin";
 import { adminConfigured, isAdmin } from "@/lib/admin-auth";
 import { orderLength } from "@/lib/config";
 import { refreshPayment } from "@/lib/payment";
-import { listOrders, queuePosition } from "@/lib/store";
+import { listDrafts, listOrders, queuePosition, type Draft } from "@/lib/store";
 import type { Order, OrderStatus } from "@/lib/types";
 import { logout, saveDelivery, setStatus } from "./actions";
 
@@ -17,6 +17,13 @@ const LABEL: Record<OrderStatus, string> = {
   in_production: "En création",
   delivered: "Livrée",
 };
+
+/** Où le client s'est arrêté, en mots simples. */
+function stepLabel(d: Draft) {
+  if (d.step.startsWith("q:")) return "répond aux questions";
+  const map: Record<string, string> = { photos: "photos", occasion: "choix de l’occasion", style: "choix du style", format: "choix du format", length: "choix de la durée", pay: "écran de paiement" };
+  return map[d.step] ?? d.step;
+}
 
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   if (!adminConfigured()) {
@@ -39,7 +46,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   }
 
   const sp = await searchParams;
-  const tab = (Array.isArray(sp.f) ? sp.f[0] : sp.f) === "tentatives" ? "tentatives" : "payees";
+  const f = Array.isArray(sp.f) ? sp.f[0] : sp.f;
+  const tab = f === "tentatives" ? "tentatives" : f === "commencees" ? "commencees" : "payees";
+  const started = (await listDrafts(200)).filter((d) => !d.orderNumber);
 
   // Revérifie auprès de FlexPay les paiements restés en attente.
   const first = await listOrders();
@@ -56,6 +65,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <div className="admin__top">
         <Link href="/" className="brand">
           Qidram
+        </Link>
+        <Link href="/admin/studio" className="btn btn--ghost">
+          Studio des livres
         </Link>
         <form action={logout}>
           <button className="btn btn--ghost">Sortir</button>
@@ -85,14 +97,46 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         <Link href="/admin?f=tentatives" className="tab" aria-current={tab === "tentatives" ? "page" : undefined}>
           Ont tenté <span>{tried.length}</span>
         </Link>
+        <Link href="/admin?f=commencees" className="tab" aria-current={tab === "commencees" ? "page" : undefined}>
+          Commencées <span>{started.length}</span>
+        </Link>
       </nav>
 
-      {rows.length === 0 && (
+      {tab === "commencees" && (
+        <>
+          <p className="admin__hint">Les personnes qui ont commencé une commande de film sans aller jusqu’au paiement. Sans photo ni histoire : seulement les prénoms et l’étape atteinte.</p>
+          {started.length === 0 ? (
+            <p className="empty">Personne n’a encore commencé de commande.</p>
+          ) : (
+            <ul className="rows drafts">
+              {started.map((d) => (
+                <li key={d.id} className="draft">
+                  <span className="row__who">
+                    <b>{d.names.a || "?"} &amp; {d.names.b || "?"}</b>
+                    <span>
+                      {when(d.updatedAt)}
+                      {d.occasion ? ` · ${d.occasion}` : ""}
+                    </span>
+                  </span>
+                  <span className="draft__where">
+                    <span>Arrêté à : {stepLabel(d)}</span>
+                    <span className="draft__bar" aria-label={`${d.progress} %`}>
+                      <span style={{ width: `${d.progress}%` }} />
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      {tab !== "commencees" && rows.length === 0 && (
         <p className="empty">{tab === "payees" ? "Aucune commande payée pour l’instant." : "Personne n’a abandonné le paiement."}</p>
       )}
 
-      <ul className="rows">
-        {rows.map((o) => {
+      <ul className="rows" hidden={tab === "commencees"}>
+        {(tab === "commencees" ? [] : rows).map((o) => {
           const pos = queuePosition(all, o);
           const wa = waLink(o.payPhone, `Bonjour ${o.names.a}, c’est Qidram au sujet de votre commande ${o.number}.`);
           const pics: [string, string | undefined][] = [
@@ -105,9 +149,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               <details className="row">
                 <summary>
                   <span className="row__who">
-                    <b>
-                      {o.names.a} &amp; {o.names.b}
-                    </b>
+                    <b>{o.kind === "book" ? `Livre · ${o.names.a}` : `${o.names.a} & ${o.names.b}`}</b>
                     <span>
                       {when(o.createdAt)} · {o.payPhone}
                     </span>
@@ -120,7 +162,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
                 <div className="order__body">
                   <p className="row__facts">
-                    {o.number} · {orderLength(o)}
+                    {o.number} · {o.kind === "book" ? (o.job ? `moteur : ${o.job.stage}` : "livre") : `${orderLength(o)} · ${o.format ?? "16:9"}`}
                     {pos ? ` · n° ${pos} dans la file` : ""}
                     {wa && (
                       <>

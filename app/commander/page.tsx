@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import "../home.css";
-import StoryForm from "@/components/StoryForm";
+import WeddingComposer from "@/components/wedding/WeddingComposer";
 import { BRAND } from "@/lib/config";
 
 export const metadata: Metadata = {
@@ -8,9 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function Commander() {
-  return (
-    <main>
-      <StoryForm page />
-    </main>
-  );
+  return <WeddingComposer />;
 }
