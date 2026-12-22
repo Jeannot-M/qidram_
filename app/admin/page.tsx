@@ -67,9 +67,20 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       </div>
 
       <h1>Commandes</h1>
-      <p className="admin__sum">
-        {paid.length} payée{paid.length > 1 ? "s" : ""} · {revenue}&nbsp;$ encaissés · {tried.length} tentative{tried.length > 1 ? "s" : ""} sans paiement
-      </p>
+      <dl className="stats">
+        <div>
+          <dt>Payées</dt>
+          <dd>{paid.length}</dd>
+        </div>
+        <div>
+          <dt>Encaissé</dt>
+          <dd>{revenue}&nbsp;$</dd>
+        </div>
+        <div>
+          <dt>Ont tenté</dt>
+          <dd>{tried.length}</dd>
+        </div>
+      </dl>
 
       <nav className="tabs" aria-label="Listes">
         <Link href="/admin" className="tab" aria-current={tab === "payees" ? "page" : undefined}>

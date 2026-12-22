@@ -14,21 +14,13 @@ type Phase = "form" | "paying" | "failed" | "done";
 /** Ligne de confiance sous le paiement : qui encaisse, avec quoi on paie. */
 function Trust() {
   return (
-    <div className="trust">
-      <p className="trust__secure">
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="4" y="11" width="16" height="10" rx="2" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-        </svg>
-        Paiement sécurisé par FlexPay
-      </p>
-      <ul className="trust__ops" aria-label="Moyens de paiement acceptés">
-        <li>M-Pesa</li>
-        <li>Orange Money</li>
-        <li>Airtel Money</li>
-      </ul>
-      <p className="trust__note">Remboursé si nous ne pouvons pas créer votre vidéo.</p>
-    </div>
+    <p className="trust">
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="4" y="11" width="16" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </svg>
+      Paiement sécurisé par FlexPay · M-Pesa, Orange Money, Airtel Money
+    </p>
   );
 }
 
@@ -377,21 +369,14 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
       <div className="page">
         {brand}
         <div className="paybox" role="status" aria-live="polite">
-          <p className="paybox__kicker">Commande {order.number}</p>
           <h1 className="paybox__title">Validez sur votre téléphone</h1>
-
-          <div className="paybox__ticket">
-            <span>Montant</span>
-            <b>{price}&nbsp;$</b>
-            <span>Téléphone</span>
-            <b>{displayPhone(phone)}</b>
-          </div>
-
-          <p className="paybox__lead">Une demande de paiement vient d’arriver sur ce téléphone. Entrez votre code secret pour valider.</p>
+          <p className="paybox__lead">
+            Entrez votre code secret sur le <b>{displayPhone(phone)}</b> pour payer <b>{price}&nbsp;$</b>.
+          </p>
 
           <div className="paybox__wait">
             <span className="paybox__dot" aria-hidden="true" />
-            <span>En attente de votre confirmation</span>
+            <span>En attente…</span>
             <span className="paybox__time" aria-label={`Temps restant ${mm} minutes ${ss} secondes`}>{mm}:{ss}</span>
           </div>
           <div className="paybox__bar" aria-hidden="true">
@@ -411,7 +396,7 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
           >
             Rien reçu ? Changer de numéro
           </button>
-          <Trust />
+          <p className="paybox__ref">Commande {order.number}</p>
         </div>
       </div>
     );
@@ -430,10 +415,8 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
       <div className="page">
         {brand}
         <div className="paybox">
-          <p className="paybox__kicker">Commande {order.number}</p>
           <h1 className="paybox__title">{msg.title}</h1>
           <p className="paybox__lead">{msg.text}</p>
-          <p className="paybox__safe">Vos photos et votre histoire sont bien reçues, rien n’est perdu.</p>
 
           <label className="sheet__label" htmlFor="retry-phone">
             Numéro mobile money
@@ -467,7 +450,7 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
               Besoin d’aide ? Écrivez-nous sur WhatsApp
             </a>
           )}
-          <Trust />
+          <p className="paybox__ref">Commande {order.number}</p>
         </div>
       </div>
     );
@@ -640,9 +623,6 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
                   <label className="sheet__label" htmlFor="phone">
                     Numéro mobile money
                   </label>
-                  <p id="phone-help" className="sheet__help">
-                    Vous validez le paiement sur ce téléphone.
-                  </p>
                   <div className="phone-field">
                   <span className="phone-field__prefix" aria-hidden="true">+243</span>
                   <input
@@ -651,7 +631,6 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
-                    aria-describedby="phone-help"
                     placeholder="81 234 5678"
                     value={phone}
                     onChange={(e) => {
