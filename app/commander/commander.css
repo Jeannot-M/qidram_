@@ -992,3 +992,21 @@
     margin-top: 0.25rem;
   }
 }
+
+/* Prénoms sur téléphone : deux champs compacts, le « & » discret entre eux. */
+@media (max-width: 639px) {
+  .wz-root .wz__names {
+    align-self: stretch;
+    gap: 0.3rem;
+  }
+  .wz-root .wz__names .cz__big {
+    margin-bottom: 0;
+    padding: 0.72rem 1rem;
+    border-radius: 16px;
+    font-size: 1.35rem;
+    line-height: 1.25;
+  }
+  .wz-root .wz__amp {
+    font-size: 1.15rem;
+  }
+}
