@@ -19,6 +19,7 @@
   --coral: #d81b60;
   --sun: #ffd1df;
   --display: var(--font-display), Georgia, serif;
+  --font-tale: var(--font-display);
   --font: var(--font-body), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -1107,7 +1108,7 @@ p {
 }
 
 /* Même boutons et titres que la fenêtre de commande */
-.paybox__title { font-family: var(--display); font-weight: 400; letter-spacing: -0.01em; }
+.paybox__title { font-family: var(--display); font-weight: 500; letter-spacing: -0.01em; }
 .paybox .btn { border-radius: 999px; background: #c01d62; color: #fff; font-weight: 600; min-height: 3.6rem; }
 .paybox .btn:hover { background: #a50e45; }
 .paybox .btn:disabled { background: #c46a8a; }
@@ -1478,7 +1479,7 @@ body:has(.login) .wa-fab { display: none; }
 .login__title {
   margin: 0;
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 500;
   font-size: 1.65rem;
   line-height: 1.15;
   color: var(--ink);

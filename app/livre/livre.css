@@ -1,4 +1,4 @@
-/* Livre pour enfant : le monde Qidram (blanc, rose, Sansita), la couleur vient des illustrations. */
+/* Livre pour enfant : le monde Qidram (blanc, rose, Fraunces), la couleur vient des illustrations. */
 
 .livre {
   --sun: #ffb02e;
@@ -559,7 +559,7 @@
 .bf__title {
   margin: -0.5rem 0 1.25rem;
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 500;
   font-size: clamp(2rem, 9vw, 2.6rem);
   line-height: 1.05;
   outline: none;
@@ -876,7 +876,7 @@
 .track__title {
   margin: 0;
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 500;
   font-size: clamp(1.6rem, 7vw, 2.2rem);
   line-height: 1.08;
   text-wrap: balance;
@@ -980,7 +980,7 @@
 .track__pages h2 {
   margin: 0 0 0.9rem;
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 500;
   font-size: 1.35rem;
 }
 

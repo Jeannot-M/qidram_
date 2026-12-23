@@ -7,7 +7,7 @@
  * Réglages (variables d'environnement, ou fichier qidram.env à côté de ce script) :
  *   QIDRAM_URL         https://qidram.com  (ou http://localhost:3100 pour tester)
  *   QIDRAM_STUDIO_KEY  la clé STUDIO_API_KEY du site
- * Aucun paquet à installer : Node 18 ou plus suffit.
+ * Aucun paquet à installer : Node 18 ou plus suffit (sharp, s'il est présent, réduit les images affichées).
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -31,7 +31,7 @@ Après le paiement, le site prépare tout seul chaque film : lecture de l'histoi
 Façon de travailler :
 1. qidram_list_films (stage "done" = prêt à tourner) puis qidram_get_film pour le dossier complet.
 2. Passe la commande en création avec qidram_mark_in_production.
-3. Scène par scène : qidram_get_scene donne le pack (voix off, lieu, plan, style, tenues, prompts) et les liens des références (fiches des personnes présentes + décor du lieu).
+3. Scène par scène : qidram_get_scene donne le pack (voix off, lieu, plan, style, tenues, prompts) les liens des références (fiches des personnes présentes + décor du lieu) et les images elles-mêmes : regarde-les avant d'écrire la cast map, et signale un visage, une tenue ou un décor qui ne va pas.
 4. L'utilisateur fournit sa previz Blender de la scène (vidéo de blocs). Avec le MCP Higgsfield : importe les références (media_import_url), envoie la previz (media_upload), puis génère le plan en vidéo de référence avec une cast map claire (quel bloc = quelle personne, d'après les fiches) et le prompt vidéo de la scène. Suis la skill « previz » si elle est disponible : brouillon d'abord, version finale une fois validée.
 5. Garde le même style et les mêmes tenues d'une scène à l'autre. Ne fais jamais inventer un visage : les visages viennent des fiches, donc des photos du couple.
 6. Si une fiche ou un décor ne convient pas : qidram_redo_image, puis relis la scène quelques minutes plus tard.
@@ -118,6 +118,34 @@ function sceneText(f, n) {
     .join("\n");
 }
 
+/** Les références d'une scène : fiches des personnes présentes, puis le décor. */
+function sceneRefs(f, n) {
+  const sc = f.script?.scenes[n - 1];
+  if (!sc) return [];
+  const place = f.places.find((p) => p.id === sc.place);
+  return [
+    ...sc.cast.map((k) => ({ label: `Fiche ${k === "a" ? f.names.a : f.names.b} (Person ${k.toUpperCase()})`, url: k === "a" ? f.images.sheetA : f.images.sheetB })),
+    place ? { label: `Décor « ${place.name} »`, url: place.image } : null,
+  ].filter((r) => r && r.url);
+}
+
+/** Télécharge une image et la réduit (1280 px au plus grand côté) pour qu'elle s'affiche vite. */
+let sharpMod;
+async function fetchImage(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(`image ${res.status}`);
+  let buf = Buffer.from(await res.arrayBuffer());
+  let mime = res.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+  if (sharpMod === undefined) sharpMod = await import("sharp").then((m) => m.default).catch(() => null);
+  if (sharpMod) {
+    buf = await sharpMod(buf).resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+    mime = "image/jpeg";
+  } else if (buf.length > 1_500_000) {
+    throw new Error("image trop lourde à afficher");
+  }
+  return { type: "image", data: buf.toString("base64"), mimeType: mime };
+}
+
 const order = { type: "string", description: "Numéro de commande (ex. QD-0042) ou identifiant interne." };
 const TOOLS = [
   {
@@ -140,10 +168,33 @@ const TOOLS = [
   },
   {
     name: "qidram_get_scene",
-    description: "Le pack d'une scène pour la previz et la vidéo : voix off, lieu, plan caméra, style, tenues, prompts et liens des références (fiches + décor).",
-    inputSchema: { type: "object", properties: { order, scene: { type: "integer", minimum: 1, description: "Numéro de la scène (à partir de 1)." } }, required: ["order", "scene"] },
+    description: "Le pack d'une scène pour la previz et la vidéo : voix off, lieu, plan caméra, style, tenues, prompts, liens des références (fiches + décor) et, par défaut, les images elles-mêmes pour les voir directement.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        order,
+        scene: { type: "integer", minimum: 1, description: "Numéro de la scène (à partir de 1)." },
+        images: { type: "boolean", description: "Joindre les images des références (par défaut oui). false = texte et liens seulement." },
+      },
+      required: ["order", "scene"],
+    },
     annotations: { readOnlyHint: true },
-    run: async ({ order, scene }) => sceneText(await api(`/orders/${encodeURIComponent(order)}`), Number(scene)),
+    run: async ({ order, scene, images = true }) => {
+      const f = await api(`/orders/${encodeURIComponent(order)}`);
+      const n = Number(scene);
+      const text = sceneText(f, n);
+      if (images === false) return text;
+      const content = [{ type: "text", text }];
+      for (const r of sceneRefs(f, n)) {
+        try {
+          const img = await fetchImage(r.url);
+          content.push({ type: "text", text: r.label }, img);
+        } catch (e) {
+          content.push({ type: "text", text: `${r.label} : image non affichée (${e.message}), utilise le lien.` });
+        }
+      }
+      return content;
+    },
   },
   {
     name: "qidram_redo_image",
@@ -207,8 +258,9 @@ async function handle(m) {
       const tool = TOOLS.find((t) => t.name === params?.name);
       if (!tool) return send({ id, error: { code: -32602, message: `Outil inconnu : ${params?.name}` } });
       try {
-        const text = await tool.run(params.arguments ?? {});
-        return send({ id, result: { content: [{ type: "text", text }] } });
+        const out = await tool.run(params.arguments ?? {});
+        const content = Array.isArray(out) ? out : [{ type: "text", text: out }];
+        return send({ id, result: { content } });
       } catch (e) {
         return send({ id, result: { content: [{ type: "text", text: `Erreur : ${e.message}` }], isError: true } });
       }

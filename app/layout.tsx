@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Sansita } from "next/font/google";
+import { Figtree, Fraunces } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import WhatsAppFab from "@/components/WhatsAppFab";
@@ -11,9 +11,11 @@ const body = Figtree({
   display: "swap",
 });
 
-const display = Sansita({
+// Titres, prix et récits : Fraunces sur tout le site (palette A : Fraunces + Figtree).
+const display = Fraunces({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "700", "800"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
   variable: "--font-display",
   display: "swap",
 });
