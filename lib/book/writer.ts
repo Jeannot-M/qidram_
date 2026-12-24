@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { SCENES, themeOf } from "./config";
+import { jsonOf, UNREADABLE } from "./json";
 import { getKeys } from "./keys";
 import { readSkill } from "./skills";
 import type { BookSpec, Story } from "./types";
@@ -51,8 +52,9 @@ async function ask(w: { model: string; key: string }, system: string, user: stri
       signal: AbortSignal.timeout(180_000),
       cache: "no-store",
     });
-    const j = (await res.json().catch(() => ({}))) as { msg?: string; content?: { type: string; text?: string }[] };
+    const j = (await res.json().catch(() => ({}))) as { msg?: string; content?: { type: string; text?: string }[]; stop_reason?: string };
     if (!res.ok || !j.content) throw new Error(`Claude : ${j.msg || res.status}`);
+    if (j.stop_reason === "max_tokens") throw new Error(UNREADABLE);
     return j.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
   }
   const res = await fetch("https://api.deepseek.com/chat/completions", {
@@ -72,31 +74,33 @@ async function ask(w: { model: string; key: string }, system: string, user: stri
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`DeepSeek ${res.status}`);
-  const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const json = (await res.json()) as { choices?: { message?: { content?: string }; finish_reason?: string }[] };
+  if (json.choices?.[0]?.finish_reason === "length") throw new Error(UNREADABLE);
   return json.choices?.[0]?.message?.content ?? "";
 }
 
-/** Garde seulement l'objet JSON, même si le modèle a ajouté du texte autour. */
-function jsonOf(raw: string): unknown {
-  const a = raw.indexOf("{");
-  const b = raw.lastIndexOf("}");
-  if (a < 0 || b <= a) throw new Error("Réponse illisible de l'écrivain.");
-  return JSON.parse(raw.slice(a, b + 1));
+/** La raison d'un échec, en mots simples. */
+function why(w: { model: string }, e: unknown) {
+  const m = e instanceof Error ? e.message : "";
+  const name = isClaude(w.model) ? "Claude" : "DeepSeek";
+  if (/insufficient|credit|balance|\b402\b/i.test(m)) return `${name} : le solde ${isClaude(w.model) ? "Kie.ai" : "DeepSeek"} est épuisé, rechargez-le.`;
+  if (e instanceof Error && e.name === "TimeoutError") return `${name} a mis trop de temps à répondre.`;
+  return m.startsWith(name) ? m : `${name} : ${m || "injoignable."}`;
 }
 
 /** Pose une question à l'écrivain (Claude, puis DeepSeek en secours) et rend l'objet JSON de sa réponse. */
 export async function askJson(system: string, user: string): Promise<{ ok: true; data: unknown; by: string } | { ok: false; reason: string }> {
   const list = await writers();
   if (!list.length) return { ok: false, reason: "Aucun écrivain branché (clé Kie.ai ou DeepSeek)." };
-  let last = "";
+  const failed: string[] = [];
   for (const w of list) {
     try {
       return { ok: true, data: jsonOf(await ask(w, system, user)), by: w.model };
     } catch (e) {
-      last = (e as Error).message;
+      failed.push(why(w, e));
     }
   }
-  return { ok: false, reason: last || "Écrivain injoignable." };
+  return { ok: false, reason: failed.join(" ") || "Écrivain injoignable." };
 }
 
 const storySchema = z.object({
@@ -152,26 +156,26 @@ ${
     .filter(Boolean)
     .join("\n");
 
-  let last = "";
+  const failed: string[] = [];
   for (const w of list) {
     let data: unknown;
     try {
       data = jsonOf(await ask(w, system, user));
     } catch (e) {
-      last = e instanceof Error ? e.message : "Écrivain injoignable.";
+      failed.push(why(w, e));
       continue;
     }
     const no = refusal.safeParse(data);
     if (no.success) return { ok: false, reason: no.data.reason, refused: true };
     const yes = storySchema.safeParse(data);
     if (!yes.success) {
-      last = "Histoire incomplète (format).";
+      failed.push("Histoire incomplète (format).");
       continue;
     }
     const { title, hero, cover, pages, end, parent } = yes.data;
     return { ok: true, story: { title, hero, cover, pages, end, parent: spec.parent ? parent : undefined }, by: w.model };
   }
-  return { ok: false, reason: last || "Écrivain injoignable.", refused: false };
+  return { ok: false, reason: failed.join(" ") || "Écrivain injoignable.", refused: false };
 }
 
 /** Vérifie que Claude répond, avec la clé Kie.ai. */

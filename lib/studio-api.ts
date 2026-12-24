@@ -28,6 +28,7 @@ export function summary(o: Order) {
     couple: `${o.names.a} & ${o.names.b}`,
     seconds: o.seconds ?? 60,
     format: o.format ?? "16:9",
+    render: o.render === "realistic" ? "réaliste" : "animé",
     status: o.status,
     stage: o.wedding?.stage ?? "none",
     paidAt: o.paidAt,
@@ -50,6 +51,8 @@ export async function dossier(o: Order) {
     images: {
       photoA: await link(o, o.photos.a),
       photoB: await link(o, o.photos.b),
+      faceA: await link(o, w.faces?.a?.file),
+      faceB: await link(o, w.faces?.b?.file),
       sheetA: await link(o, w.sheets.a?.file),
       sheetB: await link(o, w.sheets.b?.file),
     },

@@ -49,3 +49,4 @@ data/
 
 # clé locale du MCP Qidram
 /mcp/qidram.env
+/previz/

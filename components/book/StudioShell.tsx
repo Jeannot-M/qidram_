@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import BookReader from "./BookReader";
 import StudioGraph, { SOURCES, type StudioNode } from "./StudioGraph";
 
 export type LivePage = { key: string; label: string; text?: string; img?: string; state: "done" | "working" | "waiting" | "sample" };
@@ -20,6 +21,8 @@ export type LiveBook = {
   total: number;
   pages: LivePage[];
   log: { at: string; msg: string; level?: string }[];
+  /** Le PDF, quand le livre est terminé. */
+  pdf?: string;
 };
 
 type KeyCard = { set: boolean; from?: string; tail?: string; model: string };
@@ -320,6 +323,7 @@ export default function StudioShell(p: Props) {
 }
 
 function LivePanel({ live, running }: { live: LiveBook | null; running: boolean }) {
+  const [reading, setReading] = useState(false);
   if (!live)
     return (
       <div className="sx__empty">
@@ -375,10 +379,18 @@ function LivePanel({ live, running }: { live: LiveBook | null; running: boolean 
       </ol>
 
       <div className="sx__actions">
-        <Link href={`/admin/studio/livres/${live.id}`} className="sx__btn">
-          Ouvrir le livre
+        <button type="button" className="sx__btn sx__btn--read" onClick={() => setReading(true)}>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" />
+            <path d="M12 6.5V19.5" />
+          </svg>
+          Lire le livre
+        </button>
+        <Link href={`/admin/studio/livres/${live.id}`} className="sx__link sx__link--quiet">
+          Fiche du livre
         </Link>
       </div>
+      {reading && <BookReader title={live.title ?? `Le livre de ${live.child}`} child={live.child} pages={live.pages} pdf={live.pdf} onClose={() => setReading(false)} />}
 
       <ol className="sx__log">
         {live.log.map((l, i) => (

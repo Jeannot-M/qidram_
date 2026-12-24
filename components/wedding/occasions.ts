@@ -4,10 +4,21 @@
 
 import type { IconName } from "./icons";
 
-export type Ctx = { a: string; b: string; ans: Record<string, string> };
+export type Ctx = {
+  a: string;
+  b: string;
+  ans: Record<string, string>;
+};
 type Text = string | ((c: Ctx) => string);
 
-export type Option = { id: string; label: string; other?: boolean; how?: string; icon?: IconName; note?: string };
+export type Option = {
+  id: string;
+  label: string;
+  other?: boolean;
+  how?: string;
+  icon?: IconName;
+  note?: string;
+};
 
 export type Question = {
   id: string;
@@ -25,19 +36,60 @@ export type Question = {
   when?: (c: Ctx) => boolean;
 };
 
-export type Occasion = { id: string; label: string; hint: string; icon: IconName; questions: Question[] };
+export type Occasion = {
+  id: string;
+  label: string;
+  hint: string;
+  icon: IconName;
+  questions: Question[];
+};
 
-export const read = (t: Text | undefined, c: Ctx) => (typeof t === "function" ? t(c) : t ?? "");
+export const read = (t: Text | undefined, c: Ctx) => (typeof t === "function" ? t(c) : (t ?? ""));
 
 /** Où ils se sont croisés. Chaque lieu donne un exemple qui guide sans imposer. */
 export const PLACES: Option[] = [
-  { id: "universite", icon: "cap", label: "À l’université ou à l’école", how: "En 2019, dans l’amphi de droit. Elle cherchait une place, je lui ai gardé la mienne. Après le cours, je lui ai demandé ses notes…" },
-  { id: "eglise", icon: "church", label: "À l’église", how: "À la chorale, un dimanche. Il chantait à côté de moi, un peu faux. On a ri, et après le culte il m’a raccompagnée…" },
-  { id: "travail", icon: "case", label: "Au travail", how: "C’était mon premier jour au bureau. Il m’a montré la cantine. Le lendemain, il m’attendait avec deux cafés…" },
-  { id: "amis", icon: "friends", label: "Par des amis", how: "Au mariage d’un ami, en 2020. On était assis à la même table. Elle a refusé de danser avec moi, puis elle est revenue…" },
-  { id: "quartier", icon: "street", label: "Dans le quartier", how: "Dans notre avenue, à Bandal. Je passais devant chez elle chaque matin. Un jour, il a plu et je lui ai prêté mon parapluie…" },
-  { id: "reseaux", icon: "chat", label: "Sur les réseaux", how: "Sur Facebook, en 2020. Il a commenté une de mes photos. On s’est écrit pendant trois mois avant de se voir…" },
-  { id: "ailleurs", icon: "pin", label: "Ailleurs", other: true },
+  {
+    id: "universite",
+    icon: "cap",
+    label: "À l’université ou à l’école",
+    how: "En 2019, dans l’amphi de droit. Elle cherchait une place, je lui ai gardé la mienne. Après le cours, je lui ai demandé ses notes…",
+  },
+  {
+    id: "eglise",
+    icon: "church",
+    label: "À l’église",
+    how: "À la chorale, un dimanche. Il chantait à côté de moi, un peu faux. On a ri, et après le culte il m’a raccompagnée…",
+  },
+  {
+    id: "travail",
+    icon: "case",
+    label: "Au travail",
+    how: "C’était mon premier jour au bureau. Il m’a montré la cantine. Le lendemain, il m’attendait avec deux cafés…",
+  },
+  {
+    id: "amis",
+    icon: "friends",
+    label: "Par des amis",
+    how: "Au mariage d’un ami, en 2020. On était assis à la même table. Elle a refusé de danser avec moi, puis elle est revenue…",
+  },
+  {
+    id: "quartier",
+    icon: "street",
+    label: "Dans le quartier",
+    how: "Dans notre avenue, à Bandal. Je passais devant chez elle chaque matin. Un jour, il a plu et je lui ai prêté mon parapluie…",
+  },
+  {
+    id: "reseaux",
+    icon: "chat",
+    label: "Sur les réseaux",
+    how: "Sur Facebook, en 2020. Il a commenté une de mes photos. On s’est écrit pendant trois mois avant de se voir…",
+  },
+  {
+    id: "ailleurs",
+    icon: "pin",
+    label: "Ailleurs",
+    other: true,
+  },
 ];
 
 const howFor = (c: Ctx) => PLACES.find((p) => p.id === c.ans.place)?.how ?? "Le jour, l’endroit, qui a parlé en premier… Racontez simplement.";
@@ -60,9 +112,25 @@ const giver = (both = true): Question => ({
   title: "Qui offre ce film ?",
   sub: "Pour savoir à qui il s’adresse.",
   options: (c) => [
-    { id: "a", icon: "gift", label: `${c.a} l’offre à ${c.b}` },
-    { id: "b", icon: "gift", label: `${c.b} l’offre à ${c.a}` },
-    ...(both ? [{ id: "both", icon: "couple" as const, label: "Nous nous l’offrons à deux" }] : []),
+    {
+      id: "a",
+      icon: "gift",
+      label: `${c.a} l’offre à ${c.b}`,
+    },
+    {
+      id: "b",
+      icon: "gift",
+      label: `${c.b} l’offre à ${c.a}`,
+    },
+    ...(both
+      ? [
+          {
+            id: "both",
+            icon: "couple" as const,
+            label: "Nous nous l’offrons à deux",
+          },
+        ]
+      : []),
   ],
 });
 
@@ -183,13 +251,35 @@ export const OCCASIONS: Occasion[] = [
         title: "Combien d’années de mariage fêtez-vous ?",
         sub: "Le film s’ouvrira sur ce chiffre, en grand.",
         options: () => [
-          { id: "1 an", label: "1 an" },
-          { id: "5 ans", label: "5 ans" },
-          { id: "10 ans", label: "10 ans" },
-          { id: "15 ans", label: "15 ans" },
-          { id: "20 ans", label: "20 ans" },
-          { id: "25 ans", label: "25 ans" },
-          { id: "autre", label: "Un autre nombre", other: true },
+          {
+            id: "1 an",
+            label: "1 an",
+          },
+          {
+            id: "5 ans",
+            label: "5 ans",
+          },
+          {
+            id: "10 ans",
+            label: "10 ans",
+          },
+          {
+            id: "15 ans",
+            label: "15 ans",
+          },
+          {
+            id: "20 ans",
+            label: "20 ans",
+          },
+          {
+            id: "25 ans",
+            label: "25 ans",
+          },
+          {
+            id: "autre",
+            label: "Un autre nombre",
+            other: true,
+          },
         ],
       },
       {
@@ -211,8 +301,15 @@ export const OCCASIONS: Occasion[] = [
         placeholder: "Trois enfants, Grâce, Daniel et la petite Ruth. Les années difficiles à Lubumbashi, puis notre maison…",
         min: 20,
       },
-      { ...place, title: "Et votre toute première rencontre, c’était où ?" },
-      { ...meet(0), title: "Racontez-nous ce premier jour", sub: "En quelques mots, si vous voulez : le film commencera par là." },
+      {
+        ...place,
+        title: "Et votre toute première rencontre, c’était où ?",
+      },
+      {
+        ...meet(0),
+        title: "Racontez-nous ce premier jour",
+        sub: "En quelques mots, si vous voulez : le film commencera par là.",
+      },
       {
         id: "ending",
         label: "Le message de la fin",
@@ -240,16 +337,41 @@ export const OCCASIONS: Occasion[] = [
         title: (c) => `Que voulez-vous dire à ${them(c)} ?`,
         sub: "Tout le film sera construit autour de ce message.",
         options: (c) => [
-          { id: "amour", icon: "heart", label: "Lui déclarer mon amour" },
-          { id: "demande", icon: "rings", label: `Demander ${them(c)} en mariage` },
-          { id: "merci", icon: "gift", label: "Lui dire merci" },
-          { id: "pardon", icon: "letter", label: "Lui demander pardon" },
+          {
+            id: "amour",
+            icon: "heart",
+            label: "Lui déclarer mon amour",
+          },
+          {
+            id: "demande",
+            icon: "rings",
+            label: `Demander ${them(c)} en mariage`,
+          },
+          {
+            id: "merci",
+            icon: "gift",
+            label: "Lui dire merci",
+          },
+          {
+            id: "pardon",
+            icon: "letter",
+            label: "Lui demander pardon",
+          },
         ],
       },
 
       /* Déclarer son amour : comment on s'est connus, le moment où on l'a compris, ce qu'on aime. */
-      { ...place, title: (c) => `Où avez-vous connu ${them(c)} ?`, when: is("amour") },
-      { ...meet(30), title: "Comment ça s’est passé ?", sub: "La première fois que vous vous êtes vus : le jour, l’endroit, ce qui vous a frappé.", when: is("amour") },
+      {
+        ...place,
+        title: (c) => `Où avez-vous connu ${them(c)} ?`,
+        when: is("amour"),
+      },
+      {
+        ...meet(30),
+        title: "Comment ça s’est passé ?",
+        sub: "La première fois que vous vous êtes vus : le jour, l’endroit, ce qui vous a frappé.",
+        when: is("amour"),
+      },
       {
         id: "felt",
         label: "Le moment où il/elle a compris",
@@ -262,8 +384,14 @@ export const OCCASIONS: Occasion[] = [
       },
 
       /* Demande en mariage : l'histoire du couple, le jour où on a su, l'avenir rêvé. */
-      { ...place, when: is("demande") },
-      { ...meet(30), when: is("demande") },
+      {
+        ...place,
+        when: is("demande"),
+      },
+      {
+        ...meet(30),
+        when: is("demande"),
+      },
       {
         id: "sure",
         label: "Le jour où il/elle a su",
@@ -396,8 +524,14 @@ export const OCCASIONS: Occasion[] = [
         kind: "choice",
         title: "C’est l’anniversaire de qui ?",
         options: (c) => [
-          { id: c.b, label: c.b },
-          { id: c.a, label: c.a },
+          {
+            id: c.b,
+            label: c.b,
+          },
+          {
+            id: c.a,
+            label: c.a,
+          },
         ],
       },
       {
@@ -462,16 +596,88 @@ export const OCCASIONS: Occasion[] = [
 ];
 
 /** Le ton du film, choisi par le client. Peu de choix, chacun bien distinct. */
-export const STYLES: (Option & { icon: IconName; note: string })[] = [
-  { id: "cinema", icon: "clap", label: "Cinématographique", note: "Grands plans, musique ample, comme au cinéma." },
-  { id: "romantique", icon: "heart", label: "Romantique", note: "Lumière douce, tendresse, regards." },
-  { id: "nostalgique", icon: "dusk", label: "Nostalgique", note: "Souvenirs, couleurs chaudes, émotion." },
-  { id: "joyeux", icon: "confetti", label: "Joyeux", note: "Rythme vif, couleurs, sourires et fête." },
+/** Le rendu : on se voit vraiment (réaliste), ou en personnages animés. Le moteur suit ce choix partout. */
+export const RENDERS: (Option & {
+  icon: IconName;
+  note: string;
+  engine: "realistic" | "animated";
+})[] = [
+  {
+    id: "realiste",
+    engine: "realistic",
+    icon: "camera",
+    label: "Réaliste",
+    note: "Comme une vraie vidéo : vous vous voyez vraiment, avec vos vrais visages.",
+  },
+  {
+    id: "anime",
+    engine: "animated",
+    icon: "wand",
+    label: "Animé",
+    note: "Comme un film d’animation : vous devenez les personnages, toujours reconnaissables.",
+  },
 ];
 
-/** Les questions à poser pour cette occasion, selon les réponses déjà données. */
+export const STYLES: (Option & {
+  icon: IconName;
+  note: string;
+})[] = [
+  {
+    id: "cinema",
+    icon: "clap",
+    label: "Cinématographique",
+    note: "Grands plans, musique ample, comme au cinéma.",
+  },
+  {
+    id: "romantique",
+    icon: "heart",
+    label: "Romantique",
+    note: "Lumière douce, tendresse, regards.",
+  },
+  {
+    id: "nostalgique",
+    icon: "dusk",
+    label: "Nostalgique",
+    note: "Souvenirs, couleurs chaudes, émotion.",
+  },
+  {
+    id: "joyeux",
+    icon: "confetti",
+    label: "Joyeux",
+    note: "Rythme vif, couleurs, sourires et fête.",
+  },
+];
+
+/** Les remerciements du générique : à l'africaine, on remercie à la fin. Facultatif, pour toutes les occasions. */
+export const CREDITS: Question = {
+  id: "credits",
+  label: "Remerciements à la fin du film",
+  kind: "text",
+  title: "Des personnes à remercier à la fin du film ?",
+  sub: "Facultatif. Leurs noms s’afficheront au générique, après la dernière image, comme à la fin d’un vrai film.",
+  placeholder: "Merci à nos parents, à Maman Thérèse et Papa Jean, à la famille Mukendi, et à Patrick qui nous a présentés.",
+};
+
+/** Les questions à poser pour cette occasion, selon les réponses déjà données. Les remerciements viennent toujours en dernier. */
 export function shown(occasion: Occasion | undefined, c: Ctx): Question[] {
-  return (occasion?.questions ?? []).filter((q) => !q.when || q.when(c));
+  if (!occasion) return [];
+  return [...occasion.questions, CREDITS].filter((q) => !q.when || q.when(c));
+}
+
+/** L'année en cours, pour calculer l'âge de chacun le jour de la rencontre. */
+const thisYear = () => new Date().getFullYear();
+
+/** Leurs âges aujourd'hui et le jour de la rencontre, en une ligne lisible par le studio. */
+export function agesLine(c: Ctx): string {
+  const ageA = Number(c.ans.age_a);
+  const ageB = Number(c.ans.age_b);
+  const met = Number(c.ans.met);
+  if (!ageA || !ageB) return "";
+  const now = `Âges aujourd’hui : ${c.a} a ${ageA} ans, ${c.b} a ${ageB} ans.`;
+  if (!met) return now;
+  const gap = thisYear() - met;
+  const then = `Rencontre en ${met}, il y a ${gap} an${gap > 1 ? "s" : ""} : ${c.a} avait environ ${Math.max(1, ageA - gap)} ans, ${c.b} environ ${Math.max(1, ageB - gap)} ans.`;
+  return `${now} ${then}`;
 }
 
 /** La réponse lisible d'une question (le libellé d'un choix, ou le texte « autre »). */
@@ -487,8 +693,12 @@ export function answerText(q: Question, c: Ctx): string {
 export function storyFor(occasion: Occasion | undefined, c: Ctx): string {
   if (!occasion) return "";
   const lines = [`Occasion du film : ${occasion.label}. ${occasion.hint}`];
+  const render = RENDERS.find((x) => x.id === c.ans.render);
+  if (render) lines.push(`Rendu du film : ${render.label}. ${render.note}`);
   const style = STYLES.find((x) => x.id === c.ans.style);
   if (style) lines.push(`Style du film : ${style.label}. ${style.note}`);
+  const ages = agesLine(c);
+  if (ages) lines.push(ages);
   for (const q of shown(occasion, c)) {
     const v = answerText(q, c);
     if (v) lines.push(`${q.label} : ${v}`);

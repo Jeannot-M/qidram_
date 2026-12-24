@@ -6,16 +6,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BRAND, BASE_PRICE, CONDITIONS, DELIVERY, lengthLabel, MAX_SECONDS, MIN_SECONDS, MOMENTS, priceFor, STEP_PRICE, STEP_SECONDS, DOSSIER_MAX, VIDEO_FORMATS, WHATSAPP, type VideoFormat } from "@/lib/config";
 import { BrandMark } from "../book/Topbar";
 import { Icon } from "./icons";
-import { OCCASIONS, read, shown, storyFor, STYLES, type Ctx, type Question } from "./occasions";
+import { OCCASIONS, read, RENDERS, shown, storyFor, STYLES, type Ctx, type Question } from "./occasions";
 
 type Phase = "form" | "paying" | "failed";
 type FailReason = "cancelled" | "declined" | "mismatch" | "expired" | "start";
 /** Les étapes fixes, et une étape « q:<id> » par question de l’occasion choisie. */
-type Step = "names" | "photos" | "occasion" | `q:${string}` | "style" | "format" | "length" | "pay";
+type Step = "names" | "photos" | "ages" | "occasion" | `q:${string}` | "render" | "style" | "format" | "length" | "pay";
 
 const PAY_WINDOW = 4 * 60 * 1000;
 /** Lit la photo (même un format de téléphone que le navigateur sait ouvrir), la réduit à 1400 px et la renvoie en JPEG. */
-async function decode(file: File): Promise<CanvasImageSource & { width: number; height: number }> {
+async function decode(file: File): Promise<
+  CanvasImageSource & {
+    width: number;
+    height: number;
+  }
+> {
   try {
     return await createImageBitmap(file);
   } catch {
@@ -25,7 +30,10 @@ async function decode(file: File): Promise<CanvasImageSource & { width: number; 
       const img = new Image();
       img.src = url;
       await img.decode();
-      return Object.assign(img, { width: img.naturalWidth, height: img.naturalHeight });
+      return Object.assign(img, {
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+      });
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -39,6 +47,8 @@ async function shrink(file: File): Promise<File> {
   } catch {
     throw new Error("Cette photo ne s’ouvre pas sur cet appareil. Choisissez une photo JPG ou PNG, ou faites une capture d’écran de la photo.");
   }
+  // Trop petite, le visage ne peut pas être reproduit fidèlement.
+  if (Math.min(pic.width, pic.height) < 480) throw new Error("Cette photo est trop petite pour bien reproduire le visage. Choisissez la photo d’origine, pas une miniature ou une capture de WhatsApp.");
   const scale = Math.min(1, 1400 / Math.max(pic.width, pic.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(pic.width * scale);
@@ -46,7 +56,9 @@ async function shrink(file: File): Promise<File> {
   canvas.getContext("2d")!.drawImage(pic, 0, 0, canvas.width, canvas.height);
   const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.86));
   if (!blob) throw new Error("Cette photo n’a pas pu être préparée. Choisissez-en une autre.");
-  return new File([blob], "photo.jpg", { type: "image/jpeg" });
+  return new File([blob], "photo.jpg", {
+    type: "image/jpeg",
+  });
 }
 
 const displayPhone = (p: string) => {
@@ -62,7 +74,11 @@ function useObjectUrl(file?: File) {
 }
 
 /** Les dimensions de la vidéo livrée, en pixels. */
-const DIMS: Record<VideoFormat, string> = { "16:9": "1920 × 1080", "9:16": "1080 × 1920", "1:1": "1080 × 1080" };
+const DIMS: Record<VideoFormat, string> = {
+  "16:9": "1920 × 1080",
+  "9:16": "1080 × 1920",
+  "1:1": "1080 × 1080",
+};
 
 /** L’heure actuelle, lue seulement dans les gestionnaires et les effets. */
 const clock = () => Date.now();
@@ -92,15 +108,27 @@ const toDataUrl = (f: File) =>
     r.onerror = () => ko(r.error);
     r.readAsDataURL(f);
   });
-const fromDataUrl = async (url: string) => new File([await (await fetch(url)).blob()], "photo.jpg", { type: "image/jpeg" });
+const fromDataUrl = async (url: string) =>
+  new File([await (await fetch(url)).blob()], "photo.jpg", {
+    type: "image/jpeg",
+  });
 
 /** Le petit écran qui montre la forme du film choisi. */
 function Frame({ format, small = false }: { format: VideoFormat; small?: boolean }) {
   const [w, h] = format.split(":").map(Number);
-  return <span className="wz__frame" data-small={small} style={{ aspectRatio: `${w} / ${h}` }} aria-hidden="true" />;
+  return (
+    <span
+      className="wz__frame"
+      data-small={small}
+      style={{
+        aspectRatio: `${w} / ${h}`,
+      }}
+      aria-hidden="true"
+    />
+  );
 }
 
-export default function WeddingComposer() {
+export default function WeddingComposer({ test = false }: { test?: boolean }) {
   const router = useRouter();
   const [hist, setHist] = useState<Step[]>(["names"]);
   const [draftId, setDraftId] = useState("");
@@ -120,7 +148,11 @@ export default function WeddingComposer() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<Phase>("form");
-  const [order, setOrder] = useState<{ id: string; number: string; mock?: boolean }>();
+  const [order, setOrder] = useState<{
+    id: string;
+    number: string;
+    mock?: boolean;
+  }>();
   const [failReason, setFailReason] = useState<FailReason | null>(null);
   const [waitStart, setWaitStart] = useState(0);
   const [now, setNow] = useState(0);
@@ -130,21 +162,38 @@ export default function WeddingComposer() {
   const b = cap(nameB);
   const urlA = useObjectUrl(photoA);
   const urlB = useObjectUrl(photoB);
-  const ctx: Ctx = { a: a || "vous", b: b || "l’autre", ans };
+  const ctx: Ctx = {
+    a: a || "vous",
+    b: b || "l’autre",
+    ans,
+  };
   const occasion = OCCASIONS.find((o) => o.id === occasionId);
   const questions = shown(occasion, ctx);
   const story = storyFor(occasion, ctx).slice(0, DOSSIER_MAX);
-  const setAnswer = (id: string, v: string) => setAns((x) => ({ ...x, [id]: v }));
+  const setAnswer = (id: string, v: string) =>
+    setAns((x) => ({
+      ...x,
+      [id]: v,
+    }));
   /** L'étape qui suit une question : la question suivante, ou le format. */
   // La suite dépend de la réponse qu'on vient de donner (ex. « demande » ou « pardon ») : on la prend en compte.
   const after = (id: string, value?: string): Step => {
-    const list = value === undefined ? questions : shown(occasion, { ...ctx, ans: { ...ans, [id]: value } });
+    const list =
+      value === undefined
+        ? questions
+        : shown(occasion, {
+            ...ctx,
+            ans: {
+              ...ans,
+              [id]: value,
+            },
+          });
     const i = list.findIndex((q) => q.id === id);
-    return i >= 0 && i < list.length - 1 ? `q:${list[i + 1].id}` : "style";
+    return i >= 0 && i < list.length - 1 ? `q:${list[i + 1].id}` : "render";
   };
   const qIndex = step.startsWith("q:") ? questions.findIndex((q) => `q:${q.id}` === step) : -1;
   const progress =
-    step === "names" ? 8 : step === "photos" ? 18 : step === "occasion" ? 28 : step === "style" ? 80 : step === "format" ? 86 : step === "length" ? 92 : step === "pay" ? 97 : 30 + Math.round(((qIndex + 1) / Math.max(1, questions.length)) * 46);
+    step === "names" ? 8 : step === "photos" ? 16 : step === "ages" ? 22 : step === "occasion" ? 28 : step === "render" ? 77 : step === "style" ? 81 : step === "format" ? 86 : step === "length" ? 92 : step === "pay" ? 97 : 30 + Math.round(((qIndex + 1) / Math.max(1, questions.length)) * 46);
   /** La durée affichée sur le curseur : 2 minutes tant que le client n’a rien touché. */
   const len = seconds ?? 120;
   const price = seconds ? priceFor(seconds) : 0;
@@ -152,9 +201,14 @@ export default function WeddingComposer() {
   const phoneOk = digits.length === 9;
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({
+      top: 0,
+    });
     const el = document.activeElement;
-    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) headRef.current?.focus({ preventScroll: true });
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement))
+      headRef.current?.focus({
+        preventScroll: true,
+      });
   }, [step]);
 
   // Au chargement : on reprend la commande en cours, à l'étape écrite dans l'adresse.
@@ -199,7 +253,16 @@ export default function WeddingComposer() {
     if (!restored || !draftId || phase !== "form") return;
     let gone = false;
     (async () => {
-      const save: Saved = { id: draftId, hist, nameA, nameB, occasionId, ans, format, seconds };
+      const save: Saved = {
+        id: draftId,
+        hist,
+        nameA,
+        nameB,
+        occasionId,
+        ans,
+        format,
+        seconds,
+      };
       try {
         if (photoA) save.photoA = await toDataUrl(photoA);
         if (photoB) save.photoB = await toDataUrl(photoB);
@@ -207,7 +270,14 @@ export default function WeddingComposer() {
       } catch {
         // Navigateur plein ou privé : on garde au moins le texte.
         try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, photoA: undefined, photoB: undefined }));
+          localStorage.setItem(
+            SAVE_KEY,
+            JSON.stringify({
+              ...save,
+              photoA: undefined,
+              photoB: undefined,
+            }),
+          );
         } catch {}
       }
     })();
@@ -222,12 +292,17 @@ export default function WeddingComposer() {
     const t = setTimeout(() => {
       fetch("/api/drafts", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           id: draftId,
           step,
           progress,
-          names: { a: nameA.trim(), b: nameB.trim() },
+          names: {
+            a: nameA.trim(),
+            b: nameB.trim(),
+          },
           occasion: occasion?.label,
           style: ans.style,
           format,
@@ -272,16 +347,47 @@ export default function WeddingComposer() {
       fd.set("story", story);
       fd.set("seconds", String(seconds));
       fd.set("format", format!);
+      fd.set("render", RENDERS.find((x) => x.id === ans.render)?.engine ?? "animated");
       fd.set("phone", phone);
       fd.set("accepted", "oui");
       fd.set("draft", draftId);
+      fd.set("age_a", ans.age_a ?? "");
+      fd.set("age_b", ans.age_b ?? "");
+      fd.set("met", ans.met ?? "");
       fd.set("photo_a", photoA!);
       fd.set("photo_b", photoB!);
-      const res = await fetch("/api/orders", { method: "POST", body: fd });
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        body: fd,
+      });
       const json = await res.json();
       if (!res.ok) return setError(json.error ?? "L’envoi a échoué. Réessayez.");
-      setOrder({ id: json.id, number: json.number, mock: json.mock });
+      setOrder({
+        id: json.id,
+        number: json.number,
+        mock: json.mock,
+      });
       localStorage.removeItem(SAVE_KEY);
+      // Mode test (admin) : pas de paiement, la vidéo part directement en préparation.
+      if (json.free) {
+        try {
+          localStorage.setItem(
+            "melostudio_last_order",
+            JSON.stringify({
+              id: json.id,
+              number: json.number,
+              names: {
+                a,
+                b,
+              },
+            }),
+          );
+        } catch {
+          /* stockage indisponible */
+        }
+        router.push(`/suivi/${json.id}`);
+        return;
+      }
       if (json.paymentStarted) {
         setWaitStart(clock());
         setPhase("paying");
@@ -305,12 +411,24 @@ export default function WeddingComposer() {
     const startedAt = clock();
     const tick = async () => {
       try {
-        const res = await fetch(`/api/orders/${order.id}`, { cache: "no-store" });
+        const res = await fetch(`/api/orders/${order.id}`, {
+          cache: "no-store",
+        });
         const json = await res.json();
         if (stop) return;
         if (["paid", "in_production", "delivered"].includes(json.status)) {
           try {
-            localStorage.setItem("melostudio_last_order", JSON.stringify({ id: order.id, number: order.number, names: { a, b } }));
+            localStorage.setItem(
+              "melostudio_last_order",
+              JSON.stringify({
+                id: order.id,
+                number: order.number,
+                names: {
+                  a,
+                  b,
+                },
+              }),
+            );
           } catch {
             /* stockage indisponible */
           }
@@ -352,8 +470,12 @@ export default function WeddingComposer() {
     try {
       const res = await fetch(`/api/orders/${order.id}/pay`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          phone,
+        }),
       });
       const json = await res.json();
       if (!res.ok) return setError(json.error ?? "Impossible de relancer le paiement.");
@@ -391,11 +513,19 @@ export default function WeddingComposer() {
         <main className="cz__step" role="status" aria-live="polite">
           <h1 className="cz__q">Validez sur votre téléphone</h1>
           <p className="cz__sub">
-            Entrez votre code secret sur le <b>{displayPhone(phone)}</b> pour payer <b>{price}&nbsp;$</b>.
+            Entrez votre code secret sur le <b>{displayPhone(phone)}</b> pour payer{" "}
+            <b>
+              {price}
+              &nbsp;$
+            </b>
+            .
           </p>
           <div className="cz__wait">
             <span className="cz__pulse" aria-hidden="true" />
-            En attente… <span className="cz__time">{mm}:{ss}</span>
+            En attente…{" "}
+            <span className="cz__time">
+              {mm}:{ss}
+            </span>
           </div>
           {order.mock && <p className="cz__note">Mode démonstration : aucun argent n’est demandé.</p>}
           <button
@@ -431,7 +561,7 @@ export default function WeddingComposer() {
           <p className="cz__sub">{text}</p>
           <div className="cz__phone">
             <span aria-hidden="true">+243</span>
-            <input type="tel" inputMode="tel" autoComplete="tel" placeholder="81 234 5678" aria-label="Numéro mobile money" value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 20))} />
+            <input type="tel" inputMode="tel" autoComplete="off" placeholder="81 234 5678" aria-label="Numéro mobile money" value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 20))} />
           </div>
           {error && failReason !== "start" && (
             <p className="cz__error" role="alert">
@@ -458,13 +588,15 @@ export default function WeddingComposer() {
       ? "Votre film commence"
       : step === "photos"
         ? "Les visages de votre film"
-        : step === "occasion"
-          ? `Le film de ${couple}`
-          : step.startsWith("q:")
-            ? occasion?.label ?? `L’histoire de ${couple}`
-            : step === "pay"
-              ? "Tout est prêt"
-              : "Presque fini…";
+        : step === "ages"
+          ? "Votre histoire dans le temps"
+          : step === "occasion"
+            ? `Le film de ${couple}`
+            : step.startsWith("q:")
+              ? (occasion?.label ?? `L’histoire de ${couple}`)
+              : step === "pay"
+                ? "Tout est prêt"
+                : "Presque fini…";
 
   /** Une question de l'occasion, à l'écran : un choix, un récit ou une phrase courte. */
   const ask = (q: Question) => {
@@ -493,6 +625,7 @@ export default function WeddingComposer() {
           </div>
           {chosen?.other && (
             <form
+              autoComplete="off"
               className="wz__other"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -500,8 +633,12 @@ export default function WeddingComposer() {
                 go(next);
               }}
             >
-              <input className="wz__input" value={ans[otherKey] ?? ""} onChange={(e) => setAnswer(otherKey, e.target.value.slice(0, 80))} placeholder="Écrivez ici…" aria-label={read(q.title, ctx)} autoFocus />
-              {error && <p className="cz__error" role="alert">{error}</p>}
+              <input className="wz__input" autoComplete="off" value={ans[otherKey] ?? ""} onChange={(e) => setAnswer(otherKey, e.target.value.slice(0, 80))} placeholder="Écrivez ici…" aria-label={read(q.title, ctx)} autoFocus />
+              {error && (
+                <p className="cz__error" role="alert">
+                  {error}
+                </p>
+              )}
               <button className="cz__go">
                 Continuer <span aria-hidden="true">→</span>
               </button>
@@ -514,6 +651,7 @@ export default function WeddingComposer() {
     const n = v.trim().length;
     return (
       <form
+        autoComplete="off"
         className="cz__form"
         onSubmit={(e) => {
           e.preventDefault();
@@ -526,23 +664,36 @@ export default function WeddingComposer() {
         {q.ideas && (
           <div className="cz__ideas">
             {q.ideas.map((idea) => (
-              <button key={idea} type="button" onClick={() => setAns((x) => ({ ...x, [q.id]: addTo(x[q.id] ?? "", idea) }))}>
+              <button
+                key={idea}
+                type="button"
+                onClick={() =>
+                  setAns((x) => ({
+                    ...x,
+                    [q.id]: addTo(x[q.id] ?? "", idea),
+                  }))
+                }
+              >
                 + {idea}
               </button>
             ))}
           </div>
         )}
         {long ? (
-          <textarea className="wz__area" value={v} onChange={(e) => setAnswer(q.id, e.target.value.slice(0, 1200))} placeholder={read(q.placeholder, ctx)} aria-label={read(q.title, ctx)} rows={6} autoFocus />
+          <textarea className="wz__area" autoComplete="off" value={v} onChange={(e) => setAnswer(q.id, e.target.value.slice(0, 1200))} placeholder={read(q.placeholder, ctx)} aria-label={read(q.title, ctx)} rows={6} autoFocus />
         ) : (
-          <input className="wz__input wz__input--big" value={v} onChange={(e) => setAnswer(q.id, e.target.value.slice(0, 160))} placeholder={read(q.placeholder, ctx)} aria-label={read(q.title, ctx)} autoFocus />
+          <input className="wz__input wz__input--big" autoComplete="off" value={v} onChange={(e) => setAnswer(q.id, e.target.value.slice(0, 160))} placeholder={read(q.placeholder, ctx)} aria-label={read(q.title, ctx)} autoFocus />
         )}
         {long && min > 0 && (
           <p className="wz__count" data-ok={n >= min}>
             {n < min ? `Encore ${min - n} caractères au moins` : "Parfait, ajoutez d’autres détails si vous voulez"}
           </p>
         )}
-        {error && <p className="cz__error" role="alert">{error}</p>}
+        {error && (
+          <p className="cz__error" role="alert">
+            {error}
+          </p>
+        )}
         <button className="cz__go">
           {min === 0 && !n ? "Passer cette question" : "Continuer"} <span aria-hidden="true">→</span>
         </button>
@@ -606,13 +757,18 @@ export default function WeddingComposer() {
     <div className="cz">
       {bar}
       <div className="cz__progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label="Avancement">
-        <span style={{ width: `${progress}%` }} />
+        <span
+          style={{
+            width: `${progress}%`,
+          }}
+        />
       </div>
       <p className="cz__mood">{mood}</p>
 
       <main key={step} className="cz__step">
         {step === "names" && (
           <form
+            autoComplete="off"
             className="cz__form"
             onSubmit={(e) => {
               e.preventDefault();
@@ -623,11 +779,17 @@ export default function WeddingComposer() {
             {title(<>Comment vous appelez-vous, tous les deux&nbsp;?</>)}
             <p className="cz__sub">Votre film raconte votre histoire d’amour, avec vos visages.</p>
             <div className="wz__names">
-              <input className="cz__big" value={nameA} onChange={(e) => setNameA(e.target.value.slice(0, 40))} placeholder="Votre prénom" aria-label="Votre prénom" autoComplete="given-name" autoCapitalize="words" spellCheck={false} enterKeyHint="next" autoFocus />
-              <span className="wz__amp" aria-hidden="true">&amp;</span>
+              <input className="cz__big" value={nameA} onChange={(e) => setNameA(e.target.value.slice(0, 40))} placeholder="Votre prénom" aria-label="Votre prénom" autoComplete="off" autoCapitalize="words" spellCheck={false} enterKeyHint="next" autoFocus />
+              <span className="wz__amp" aria-hidden="true">
+                &amp;
+              </span>
               <input className="cz__big" value={nameB} onChange={(e) => setNameB(e.target.value.slice(0, 40))} placeholder="Son prénom" aria-label="Le prénom de la personne que vous aimez" autoComplete="off" autoCapitalize="words" spellCheck={false} enterKeyHint="next" />
             </div>
-            {error && <p className="cz__error" role="alert">{error}</p>}
+            {error && (
+              <p className="cz__error" role="alert">
+                {error}
+              </p>
+            )}
             <button className="cz__go" disabled={!a || !b}>
               Continuer <span aria-hidden="true">→</span>
             </button>
@@ -637,17 +799,66 @@ export default function WeddingComposer() {
         {step === "photos" && (
           <>
             {title(<>Vos deux photos</>)}
-            <p className="cz__sub">Une photo de chacun, de face, nette, avec de la lumière.</p>
+            <p className="cz__sub">Le visage du film vient de ces photos : choisissez pour chacun une photo où il est seul, de face, bien éclairé et net, sans lunettes, sans main devant le visage et sans filtre.</p>
             <div className="wz__pair">
               {card(a, photoA, urlA, setPhotoA)}
-              <span className="wz__heart" aria-hidden="true">&amp;</span>
+              <span className="wz__heart" aria-hidden="true">
+                &amp;
+              </span>
               {card(b, photoB, urlB, setPhotoB)}
             </div>
-            {error && <p className="cz__error" role="alert">{error}</p>}
-            <button type="button" className="cz__go" disabled={!photoA || !photoB} onClick={() => go("occasion")}>
+            {error && (
+              <p className="cz__error" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="button" className="cz__go" disabled={!photoA || !photoB} onClick={() => go("ages")}>
               {photoA && photoB ? "Continuer" : "Ajoutez vos deux photos"} <span aria-hidden="true">→</span>
             </button>
           </>
+        )}
+
+        {step === "ages" && (
+          <form
+            autoComplete="off"
+            className="cz__form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const ageA = Number(ans.age_a);
+              const ageB = Number(ans.age_b);
+              const met = Number(ans.met);
+              const year = new Date().getFullYear();
+              if (!(ageA >= 16 && ageA <= 99) || !(ageB >= 16 && ageB <= 99)) return setError("Écrivez vos deux âges, entre 16 et 99 ans.");
+              if (!(met >= 1950 && met <= year)) return setError(`Écrivez l’année de votre rencontre, par exemple ${year - 5}.`);
+              if (ageA - (year - met) < 3 || ageB - (year - met) < 3) return setError("Cette année ne colle pas avec vos âges. Vérifiez-la.");
+              go("occasion");
+            }}
+          >
+            {title(<>Votre âge, et votre rencontre</>)}
+            <p className="cz__sub">Pour que vos visages aient le bon âge à chaque moment du film : plus jeunes le jour de la rencontre, comme aujourd’hui à la fin.</p>
+            <div className="wz__ages">
+              <label className="wz__age">
+                <span>Âge de {a || "la première personne"}</span>
+                <input className="wz__input" inputMode="numeric" value={ans.age_a ?? ""} onChange={(e) => setAnswer("age_a", e.target.value.replace(/\D/g, "").slice(0, 2))} placeholder="34" autoComplete="off" autoFocus />
+              </label>
+              <label className="wz__age">
+                <span>Âge de {b || "la seconde personne"}</span>
+                <input className="wz__input" inputMode="numeric" value={ans.age_b ?? ""} onChange={(e) => setAnswer("age_b", e.target.value.replace(/\D/g, "").slice(0, 2))} placeholder="31" autoComplete="off" />
+              </label>
+              <label className="wz__age wz__age--wide">
+                <span>L’année où vous vous êtes rencontrés</span>
+                <input className="wz__input" inputMode="numeric" value={ans.met ?? ""} onChange={(e) => setAnswer("met", e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="2015" autoComplete="off" />
+              </label>
+            </div>
+            {error && (
+              <p className="cz__error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="cz__go">
+              Continuer <span aria-hidden="true">→</span>
+            </button>
+          </form>
         )}
 
         {step === "occasion" && (
@@ -680,7 +891,29 @@ export default function WeddingComposer() {
           </>
         )}
 
-        {qIndex >= 0 && <div key={step} className="wz__ask">{ask(questions[qIndex])}</div>}
+        {qIndex >= 0 && (
+          <div key={step} className="wz__ask">
+            {ask(questions[qIndex])}
+          </div>
+        )}
+
+        {step === "render" && (
+          <>
+            {title(<>Comment voulez-vous vous voir à l’écran&nbsp;?</>)}
+            <p className="cz__sub">Vos photos servent dans les deux cas. Ce choix décide de l’allure de tout le film.</p>
+            <div className="wz__styles wz__styles--two">
+              {RENDERS.map((x) => (
+                <button key={x.id} type="button" className="wz__style" aria-pressed={ans.render === x.id} onClick={() => choose(() => setAnswer("render", x.id), "style")}>
+                  <span className="wz__ico">
+                    <Icon name={x.icon} size={22} />
+                  </span>
+                  <b>{x.label}</b>
+                  <small>{x.note}</small>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
 
         {step === "style" && (
           <>
@@ -688,10 +921,9 @@ export default function WeddingComposer() {
             <p className="cz__sub">L’ambiance des images, de la lumière et de la musique.</p>
             <div className="wz__styles">
               {STYLES.map((x) => (
-                <button key={x.id} type="button" className="wz__style" aria-pressed={ans.style === x.id} onClick={() => choose(() => setAnswer("style", x.id), "format")}>
-                  <span className="wz__ico">
-                    <Icon name={x.icon} size={22} />
-                  </span>
+                <button key={x.id} type="button" className="wz__style wz__style--pic" aria-pressed={ans.style === x.id} onClick={() => choose(() => setAnswer("style", x.id), "format")}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- petite vignette fixe, déjà optimisée */}
+                  <img className="wz__thumb" src={`/film/styles/${x.id}.webp`} alt="" width={480} height={320} loading="eager" decoding="async" />
                   <b>{x.label}</b>
                   <small>{x.note}</small>
                 </button>
@@ -722,7 +954,17 @@ export default function WeddingComposer() {
           <>
             {title(<>Quelle durée pour votre film&nbsp;?</>)}
             <p className="cz__sub wz__price-rule">
-              Une vidéo d’une minute coûte <b>{BASE_PRICE}&nbsp;$</b>. Chaque tranche de 30 secondes en plus ajoute <b>{STEP_PRICE}&nbsp;$</b>.
+              Une vidéo d’une minute coûte{" "}
+              <b>
+                {BASE_PRICE}
+                &nbsp;$
+              </b>
+              . Chaque tranche de 30 secondes en plus ajoute{" "}
+              <b>
+                {STEP_PRICE}
+                &nbsp;$
+              </b>
+              .
             </p>
             <div className="wz__dial">
               <div className="wz__dial-row">
@@ -731,7 +973,10 @@ export default function WeddingComposer() {
                 </button>
                 <div className="wz__dial-read" aria-live="polite">
                   <output className="wz__dial-time">{lengthLabel(len)}</output>
-                  <span className="wz__dial-cost">{priceFor(len)}&nbsp;$</span>
+                  <span className="wz__dial-cost">
+                    {priceFor(len)}
+                    &nbsp;$
+                  </span>
                 </div>
                 <button type="button" className="wz__dial-btn" aria-label="30 secondes de plus" disabled={len >= MAX_SECONDS} onClick={() => setSeconds(len + STEP_SECONDS)}>
                   +
@@ -747,7 +992,11 @@ export default function WeddingComposer() {
                 onChange={(e) => setSeconds(Number(e.target.value))}
                 aria-label="Durée du film"
                 aria-valuetext={lengthLabel(len)}
-                style={{ "--fill": `${((len - MIN_SECONDS) / (MAX_SECONDS - MIN_SECONDS)) * 100}%` } as React.CSSProperties}
+                style={
+                  {
+                    "--fill": `${((len - MIN_SECONDS) / (MAX_SECONDS - MIN_SECONDS)) * 100}%`,
+                  } as React.CSSProperties
+                }
               />
               <div className="wz__dial-ends" aria-hidden="true">
                 <span>{lengthLabel(MIN_SECONDS)}</span>
@@ -773,6 +1022,7 @@ export default function WeddingComposer() {
 
         {step === "pay" && format && seconds && (
           <form
+            autoComplete="off"
             className="cz__form"
             onSubmit={(e) => {
               e.preventDefault();
@@ -780,7 +1030,12 @@ export default function WeddingComposer() {
             }}
           >
             <div className="cz__ready">
-              <div className="wz__poster" style={{ aspectRatio: format.replace(":", " / ") }}>
+              <div
+                className="wz__poster"
+                style={{
+                  aspectRatio: format.replace(":", " / "),
+                }}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={urlA} alt="" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -797,6 +1052,12 @@ export default function WeddingComposer() {
                     <div>
                       <dt>Occasion</dt>
                       <dd>{occasion.label}</dd>
+                    </div>
+                  )}
+                  {RENDERS.find((x) => x.id === ans.render) && (
+                    <div>
+                      <dt>Rendu</dt>
+                      <dd>{RENDERS.find((x) => x.id === ans.render)!.label}</dd>
                     </div>
                   )}
                   {STYLES.find((x) => x.id === ans.style) && (
@@ -818,17 +1079,23 @@ export default function WeddingComposer() {
                   <div className="wz__recap-detail">
                     <dt>Détail</dt>
                     <dd>
-                      1 min = {BASE_PRICE}&nbsp;$
+                      1 min = {BASE_PRICE}
+                      &nbsp;$
                       {seconds > MIN_SECONDS && (
                         <>
-                          {" "}+ {(seconds - MIN_SECONDS) / STEP_SECONDS} × 30 s = {price - BASE_PRICE}&nbsp;$
+                          {" "}
+                          + {(seconds - MIN_SECONDS) / STEP_SECONDS} × 30 s = {price - BASE_PRICE}
+                          &nbsp;$
                         </>
                       )}
                     </dd>
                   </div>
                   <div className="cz__recap-total">
                     <dt>Total</dt>
-                    <dd>{price}&nbsp;$</dd>
+                    <dd>
+                      {price}
+                      &nbsp;$
+                    </dd>
                   </div>
                 </dl>
                 <div className="cz__phone">
@@ -836,7 +1103,7 @@ export default function WeddingComposer() {
                   <input
                     type="tel"
                     inputMode="tel"
-                    autoComplete="tel"
+                    autoComplete="off"
                     placeholder="81 234 5678"
                     aria-label="Numéro mobile money"
                     value={phone}
@@ -862,11 +1129,15 @@ export default function WeddingComposer() {
                     ))}
                   </ul>
                 )}
-                {error && <p className="cz__error" role="alert">{error}</p>}
+                {error && (
+                  <p className="cz__error" role="alert">
+                    {error}
+                  </p>
+                )}
                 <button className="cz__go" disabled={busy}>
-                  {busy ? "Envoi en cours…" : `Payer ${price} $`}
+                  {busy ? "Envoi en cours…" : test ? "Créer la vidéo (mode test)" : `Payer ${price} $`}
                 </button>
-                <p className="cz__note">Paiement sécurisé par FlexPay · M-Pesa, Orange Money, Airtel Money</p>
+                <p className="cz__note">{test ? "Mode test (admin) : aucun paiement, la vidéo part directement en préparation." : "Paiement sécurisé par FlexPay · M-Pesa, Orange Money, Airtel Money"}</p>
               </div>
             </div>
           </form>

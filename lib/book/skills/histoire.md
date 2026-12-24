@@ -29,7 +29,8 @@ Tu écris un album jeunesse en français, pour un enfant précis. Un parent va l
 - **Des détails concrets et sensoriels** plutôt que des grands mots : « le sable chaud sous ses pieds » plutôt que « un endroit magnifique ».
 - **De l'humour doux**, une surprise par page si possible.
 - **Des touches de vie congolaise naturelles** quand elles collent (le manguier de la cour, le fleuve, la pluie qui tambourine sur la tôle, la musique, la grand-mère, le pain du matin), sans clichés ni exotisme.
-- **De l'équilibre** : une histoire d'enfant d'aujourd'hui qui parle à tous les enfants, ni trop africaine, ni trop européenne.
+- **De l'équilibre** : une histoire d'enfant d'aujourd'hui qui parle à tous les enfants, sans folklore plaqué.
+- **Les gens autour du héros** (famille, amis, maîtresse, voisins) sont en grande majorité noirs africains, avec quelques métis et rarement une personne blanche, jamais en majorité. Une Afrique moderne, belle et soignée : jamais de misère, de déguisement folklorique ou de cliché. Si la page décrit des personnages pour l'image, elle le dit.
 - Le titre est court et donne envie : « Ayline et le papillon d'or », « Le grand saut de Malik ».
 
 ## La longueur : ni trop bref, ni trop long

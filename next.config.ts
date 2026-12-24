@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
     "/api/flexpay/**": ["./lib/book/fonts/**", "./lib/book/skills/**", "./lib/wedding/*.md"],
     "/admin/**": ["./lib/book/fonts/**", "./lib/book/skills/**", "./lib/wedding/*.md"],
     "/suivi/**": ["./lib/book/fonts/**", "./lib/book/skills/**", "./lib/wedding/*.md"],
+    "/api/studio/**": ["./lib/book/fonts/**", "./lib/book/skills/**", "./lib/wedding/*.md"],
   },
 };
 

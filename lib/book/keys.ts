@@ -116,6 +116,10 @@ export async function getSales(): Promise<{ price: number; testMode: boolean; pa
 }
 
 export async function saveSales(change: { price: number; testMode: boolean; parentPrice: number }) {
+  // Un prix laissé à 0 ou vide garde le prix actuel : le mode test, lui, s'enregistre quand même.
+  const current = await getSales();
+  if (!change.price) change = { ...change, price: current.price };
+  if (!change.parentPrice) change = { ...change, parentPrice: current.parentPrice };
   if (!validPrice(change.price)) throw new Error(`Le prix doit être entre ${PRICE_MIN} et ${PRICE_MAX} $.`);
   if (!validAddon(change.parentPrice)) throw new Error("Le supplément doit être entre 0,5 et 50 $.");
   const next: Keys = {

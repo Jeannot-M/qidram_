@@ -1010,3 +1010,88 @@
     font-size: 1.15rem;
   }
 }
+
+/* Styles du film : une vignette montre l'ambiance au premier regard. */
+.wz__style--pic {
+  padding: 0 0 0.75rem;
+  overflow: hidden;
+}
+.wz__style--pic > b,
+.wz__style--pic > small {
+  padding-inline: 0.75rem;
+}
+.wz__thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  height: auto;
+  object-fit: cover;
+  background: #efe7e3;
+  transition: transform 0.4s ease;
+}
+.wz__style--pic:hover .wz__thumb {
+  transform: scale(1.03);
+}
+.wz__style--pic[aria-pressed="true"] .wz__thumb {
+  outline: 2px solid var(--cz-rose);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wz__thumb {
+    transition: none;
+  }
+}
+@media (min-width: 56rem) {
+  .wz__thumb {
+    aspect-ratio: 16 / 7;
+  }
+}
+
+/* Photos : quatre conseils courts, pour un visage fidèle. */
+.wz__tips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: -0.4rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.wz__tips li {
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--cz-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cz-ink);
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+.wz__tips li::before {
+  content: "✓";
+  margin-right: 0.3rem;
+  color: var(--cz-rose);
+  font-weight: 600;
+}
+
+/* L'étape des âges : deux âges côte à côte, l'année dessous. */
+.wz__ages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.wz__age {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--cz-muted, inherit);
+}
+.wz__age span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wz__age--wide {
+  grid-column: 1 / -1;
+}

@@ -1,0 +1,559 @@
+/* Accueil : deux arches côte à côte, le film et le livre.
+   Même langage que la page du film (arche, fleurs roses, Fraunces), en diptyque.
+   Sur téléphone, les deux arches tiennent dans le premier écran. */
+
+.gate {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: 1rem;
+  overflow-x: clip;
+}
+
+.gate__wrap {
+  flex: 1;
+}
+
+.gate__head {
+  margin: 0.4rem 0 1.6rem;
+}
+
+.gate__head h1 {
+  margin: 0;
+  font-size: clamp(2.15rem, 1.5rem + 3.2vw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.gate__head h1 em {
+  font-style: italic;
+  color: var(--rose-mid);
+}
+
+.gate__head p {
+  margin: 0.8rem 0 0;
+  max-width: 30rem;
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* ---------- reprendre une commande ---------- */
+
+.resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.4rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: 999px;
+  background: #fff0f5;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.resume:hover {
+  background: #ffe3ec;
+}
+
+.resume__text {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.resume__text span {
+  color: var(--muted);
+}
+
+.resume__go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--rose-deep);
+  font-weight: 700;
+}
+
+/* ---------- les deux arches ---------- */
+
+.gate__doors {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 0.9rem;
+  align-items: start;
+}
+
+.gate__fl {
+  position: absolute;
+  z-index: 1;
+  width: 5.5rem;
+  pointer-events: none;
+}
+
+.gate__fl--a {
+  top: 27%;
+  left: -2.9rem;
+  transform: scaleY(-1);
+}
+
+.gate__fl--b {
+  top: -1.1rem;
+  right: -2.4rem;
+  width: 4.75rem;
+  transform: scaleX(-1);
+}
+
+.door {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  justify-items: start;
+  align-content: start;
+  row-gap: 0.3rem;
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.door__arch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1.22;
+  margin-bottom: 0.55rem;
+  overflow: hidden;
+  border-radius: 50% 50% 1.1rem 1.1rem / 41% 41% 1.1rem 1.1rem;
+  background: #fff0f5;
+  box-shadow: 0 14px 30px -18px rgba(90, 11, 42, 0.45);
+}
+
+.door__arch img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.door:hover .door__arch img {
+  transform: scale(1.04);
+}
+
+.door:focus-visible {
+  outline: none;
+}
+
+.door:focus-visible .door__arch {
+  outline: 3px solid var(--rose);
+  outline-offset: 4px;
+}
+
+.door__title {
+  font-family: var(--display);
+  font-size: 1.22rem;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.door__line {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.38;
+  text-wrap: pretty;
+}
+
+.door__go {
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  margin-top: 0.35rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  background: var(--rose-mid);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.door:hover .door__go {
+  background: var(--rose-deep);
+}
+
+.door__go svg {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.door:hover .door__go svg {
+  transform: translateX(3px);
+}
+
+.door:active .door__go {
+  transform: scale(0.97);
+}
+
+/* La confiance, en une ligne discrète. */
+.gate__trust {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1.1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.gate__trust span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.gate__trust span::before {
+  content: "";
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: var(--rose);
+}
+
+/* Petits téléphones */
+@media (max-width: 22.5rem) {
+  .gate__doors {
+    gap: 0 0.7rem;
+  }
+  .door__title {
+    font-size: 1.08rem;
+  }
+  .door__line {
+    display: none;
+  }
+  .door__go {
+    padding: 0 0.85rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* Ordinateur : un diptyque centré, les fleurs de part et d'autre. */
+@media (min-width: 56rem) {
+  .gate {
+    padding-top: 1.5rem;
+  }
+  .gate__head {
+    margin: 1.25rem auto 2.25rem;
+    text-align: center;
+  }
+  .gate__head p {
+    max-width: 38rem;
+    margin-inline: auto;
+    font-size: 1.15rem;
+  }
+  .gate .resume {
+    max-width: 34rem;
+    margin-inline: auto;
+    margin-bottom: 2.25rem;
+  }
+  .gate__doors {
+    max-width: 44rem;
+    margin-inline: auto;
+    gap: 0 3.5rem;
+  }
+  .door {
+    justify-items: center;
+    text-align: center;
+    row-gap: 0.45rem;
+  }
+  .door__arch {
+    aspect-ratio: 1 / 1.08;
+    margin-bottom: 0.9rem;
+  }
+  .door__title {
+    font-size: 1.85rem;
+  }
+  .door__line {
+    font-size: 1.02rem;
+  }
+  .door__go {
+    min-height: 3.1rem;
+    padding: 0 1.5rem;
+    font-size: 1.02rem;
+  }
+  .gate__fl {
+    width: 11rem;
+  }
+  .gate__fl--a {
+    top: auto;
+    bottom: 34%;
+    left: -6.5rem;
+  }
+  .gate__fl--b {
+    top: -2rem;
+    right: -5.5rem;
+    width: 9rem;
+  }
+  .gate__trust {
+    margin-top: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door__arch img,
+  .door__go svg {
+    transition: none;
+  }
+  .door:hover .door__arch img {
+    transform: none;
+  }
+}
+
+/* ---------- l'arrivée sur la page : un seul mouvement, posé ----------
+   Le titre se pose, les deux arches montent l'une après l'autre,
+   chaque photo se dévoile quand elle est chargée, puis les fleurs éclosent. */
+
+@keyframes gate-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gate__head,
+.gate .door {
+  animation: gate-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.gate .door {
+  animation-delay: calc(0.12s + var(--i, 0) * 0.12s);
+}
+
+.gate__trust {
+  animation: gate-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+}
+
+/* La photo attend d'être chargée, puis se dévoile sur le fond rose de l'arche. */
+.door__arch img {
+  opacity: 0;
+  filter: blur(6px);
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.door__arch img[data-loaded] {
+  opacity: 1;
+  filter: none;
+}
+
+/* Les fleurs éclosent après les arches, au lieu de démarrer en même temps que tout. */
+.gate__fl .bt-grow {
+  animation-delay: 0.55s;
+  animation-duration: 1.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate__head,
+  .gate .door,
+  .gate__trust,
+  .gate__fl .bt-grow {
+    animation: none;
+  }
+  .door__arch img {
+    filter: none;
+    transition: opacity 0.3s linear;
+  }
+}
+
+/* Sans JavaScript, les photos s'affichent tout de suite. */
+@media (scripting: none) {
+  .door__arch img {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* ---------- le bandeau « Reprendre » : de l'eau qui coule de gauche à droite ----------
+   Deux nappes très douces glissent sans fin, à des vitesses différentes :
+   des vagues roses larges et lentes, et des reflets clairs un peu plus vifs.
+   Elles se répètent sans couture, donc il n'y a ni départ ni à-coup. Le texte reste immobile. */
+
+.resume {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.resume::before,
+.resume::after {
+  content: "";
+  position: absolute;
+  inset: -20% 0;
+  left: -100%;
+  width: 200%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Les vagues : des bandes roses larges, inclinées comme un courant. */
+.resume::before {
+  background: repeating-linear-gradient(
+    105deg,
+    rgba(255, 214, 229, 0) 0%,
+    rgba(255, 196, 219, 0.55) 12.5%,
+    rgba(255, 214, 229, 0) 25%
+  );
+  animation: resume-flow 16s linear infinite;
+}
+
+/* Les reflets : des ovales clairs qui ondulent un peu en passant. */
+.resume::after {
+  background:
+    radial-gradient(ellipse 18% 55% at 25% 40%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(ellipse 14% 45% at 75% 65%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%);
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
+  animation: resume-ripple 11s linear infinite;
+}
+
+@keyframes resume-flow {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
+}
+
+@keyframes resume-ripple {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(12.5%, -6%);
+  }
+  50% {
+    transform: translate(25%, 0);
+  }
+  75% {
+    transform: translate(37.5%, 6%);
+  }
+  100% {
+    transform: translate(50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume::before,
+  .resume::after {
+    animation: none;
+  }
+}
+
+/* ---------- téléphone : bandeau fin, textes des arches coupés proprement ---------- */
+@media (max-width: 55.99rem) {
+  /* Le bandeau tient sur une seule ligne : « Votre film pour … » puis « Reprendre ». */
+  .resume {
+    gap: 0.75rem;
+    margin-bottom: 1.1rem;
+    padding: 0.55rem 0.6rem 0.55rem 1rem;
+  }
+  .resume__text {
+    min-width: 0;
+  }
+  .resume__text strong {
+    overflow: hidden;
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .resume__text span {
+    display: none;
+  }
+  .resume__go {
+    min-height: 2.25rem;
+    padding: 0 0.85rem;
+    border-radius: 999px;
+    background: #ffffff;
+    font-size: 0.88rem;
+  }
+
+  /* Les deux arches gardent la même allure : titre sur deux lignes, phrase sur deux lignes, puis « … ». */
+  .door__title,
+  .door__line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .door__title {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .door__line {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
+/* Très petits téléphones : la phrase reste cachée, le titre suffit. */
+@media (max-width: 22.5rem) {
+  .door__line {
+    display: none;
+  }
+}
+
+/* Version courte du bandeau sur téléphone, version complète sur ordinateur. */
+.resume__short {
+  display: none;
+}
+@media (max-width: 55.99rem) {
+  .resume__long {
+    display: none;
+  }
+  .resume__short {
+    display: block;
+  }
+}
+
+/* Les boutons des arches ne passent jamais sur deux lignes. */
+.door__go {
+  white-space: nowrap;
+}
+@media (max-width: 22.5rem) {
+  .door__go {
+    gap: 0.25rem;
+    padding: 0 0.75rem;
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 55.99rem) {
+  .resume__text {
+    gap: 0;
+  }
+  .resume__text small.resume__short {
+    color: var(--muted);
+    font-size: 0.74rem;
+    line-height: 1.2;
+  }
+  .resume__text strong.resume__short {
+    line-height: 1.25;
+  }
+}

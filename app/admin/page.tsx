@@ -5,7 +5,8 @@ import { adminConfigured, isAdmin } from "@/lib/admin-auth";
 import { orderLength } from "@/lib/config";
 import { refreshPayment } from "@/lib/payment";
 import { listDrafts, listOrders, queuePosition, type Draft } from "@/lib/store";
-import type { Order, OrderStatus } from "@/lib/types";
+import type { OrderStatus } from "@/lib/types";
+import { sourceLabel } from "@/lib/visit";
 import { logout, saveDelivery, setStatus } from "./actions";
 
 export const metadata: Metadata = { title: "Commandes · Qidram", robots: { index: false, follow: false } };
@@ -58,6 +59,21 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const paid = all.filter((o) => o.status === "paid" || o.status === "in_production" || o.status === "delivered");
   const tried = all.filter((o) => o.status === "awaiting_payment" || o.status === "failed");
   const revenue = paid.reduce((s, o) => s + o.price, 0);
+  const origins = Object.entries(
+    paid.reduce<Record<string, number>>((acc, o) => {
+      const k = sourceLabel(o.source);
+      acc[k] = (acc[k] ?? 0) + 1;
+      return acc;
+    }, {}),
+  ).sort((x, y) => y[1] - x[1]);
+  // L'état des deux studios, pour y aller directement.
+  const weddings = all.filter((o) => o.kind !== "book" && o.wedding);
+  const filmsWorking = weddings.filter((o) => !["done", "failed"].includes(o.wedding!.stage)).length;
+  const filmsReady = weddings.filter((o) => o.wedding!.stage === "done" && o.status !== "delivered").length;
+  const filmsToPrepare = all.filter((o) => o.kind !== "book" && !o.wedding && (o.status === "paid" || o.status === "in_production")).length;
+  const books = all.filter((o) => o.kind === "book" && o.job);
+  const booksWorking = books.filter((o) => !["done", "failed", "blocked"].includes(o.job!.stage)).length;
+  const booksDone = books.filter((o) => o.job!.stage === "done").length;
   const rows = (tab === "payees" ? paid : tried).sort((x, y) => y.createdAt.localeCompare(x.createdAt));
 
   return (
@@ -66,13 +82,68 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         <Link href="/" className="brand">
           Qidram
         </Link>
-        <Link href="/admin/studio" className="btn btn--ghost">
-          Studio des livres
-        </Link>
+        <nav className="admin__nav" aria-label="Studios">
+          <Link href="/admin/studio/mariages">Studio mariage</Link>
+          <Link href="/admin/studio">Studio livres</Link>
+        </nav>
         <form action={logout}>
           <button className="btn btn--ghost">Sortir</button>
         </form>
       </div>
+
+      <section className="hubs" aria-label="Les studios">
+        <Link href="/admin/studio/mariages" className="hub">
+          <span className="hub__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="6" width="13" height="12" rx="2" />
+              <path d="M16 10.5l5-3v9l-5-3" />
+            </svg>
+          </span>
+          <span className="hub__body">
+            <b>Studio mariage</b>
+            <span>Films de couple : scénario, fiches, décors et previz</span>
+          </span>
+          <span className="hub__stats">
+            <span>
+              <strong>{filmsWorking}</strong> en préparation
+            </span>
+            <span>
+              <strong>{filmsReady}</strong> prêts à tourner
+            </span>
+            {filmsToPrepare > 0 && (
+              <span className="hub__todo">
+                <strong>{filmsToPrepare}</strong> à lancer
+              </span>
+            )}
+          </span>
+          <span className="hub__go" aria-hidden="true">
+            →
+          </span>
+        </Link>
+        <Link href="/admin/studio" className="hub">
+          <span className="hub__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" />
+              <path d="M12 6.5V19.5" />
+            </svg>
+          </span>
+          <span className="hub__body">
+            <b>Studio livres</b>
+            <span>Livres d’enfants : histoire, illustrations et mise en page</span>
+          </span>
+          <span className="hub__stats">
+            <span>
+              <strong>{booksWorking}</strong> en fabrication
+            </span>
+            <span>
+              <strong>{booksDone}</strong> terminés
+            </span>
+          </span>
+          <span className="hub__go" aria-hidden="true">
+            →
+          </span>
+        </Link>
+      </section>
 
       <h1>Commandes</h1>
       <dl className="stats">
@@ -89,6 +160,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <dd>{tried.length}</dd>
         </div>
       </dl>
+      {origins.length > 0 && (
+        <p className="admin__hint">
+          D’où viennent les commandes payées&nbsp;: {origins.map(([k, n]) => `${k} ${n}`).join(" · ")}
+        </p>
+      )}
 
       <nav className="tabs" aria-label="Listes">
         <Link href="/admin" className="tab" aria-current={tab === "payees" ? "page" : undefined}>
@@ -163,6 +239,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 <div className="order__body">
                   <p className="row__facts">
                     {o.number} · {o.kind === "book" ? (o.job ? `moteur : ${o.job.stage}` : "livre") : `${orderLength(o)} · ${o.format ?? "16:9"}`}
+                    {` · venu par : ${sourceLabel(o.source)}`}
                     {pos ? ` · n° ${pos} dans la file` : ""}
                     {wa && (
                       <>

@@ -51,6 +51,7 @@ export function liveBook(o: Order): LiveBook {
     total: pages.length,
     pages,
     log: [...j.log].reverse().slice(0, 8),
+    pdf: j.stage === "done" && j.pdf ? `/api/livre/${o.id}/pdf` : undefined,
   };
 }
 

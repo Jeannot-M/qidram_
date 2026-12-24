@@ -1101,3 +1101,36 @@
 .track__ready .cta {
   text-decoration: none;
 }
+
+/* Frise : les étapes reliées. Ligne pleine rose sur le chemin fait, pointillés gris pour la suite. */
+.track__steps {
+  gap: 1.35rem;
+}
+.track__steps li {
+  position: relative;
+}
+.track__steps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: calc(50% + 0.75rem);
+  left: calc(0.55rem - 1px);
+  height: calc(1.35rem - 0.3rem);
+  border-left: 2px dashed var(--line);
+}
+.track__steps li[data-state="done"]:not(:last-child)::before {
+  border-left-style: solid;
+  border-color: var(--rose-mid);
+}
+.track__dot {
+  display: grid;
+  place-items: center;
+}
+.track__steps li[data-state="done"] .track__dot::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.28rem;
+  margin-top: -0.1rem;
+  border: solid #fff;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}

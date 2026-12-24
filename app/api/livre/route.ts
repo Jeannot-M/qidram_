@@ -10,6 +10,7 @@ import { rateLimiter } from "@/lib/rate-limit";
 import { createOrder, saveUpload, updateOrder } from "@/lib/store";
 import type { ThemeId } from "@/lib/book/types";
 import type { Order } from "@/lib/types";
+import { sourceFromRequest } from "@/lib/visit";
 
 const MAX_PHOTO = 8 * 1024 * 1024;
 const themeIds = ["custom", "surprise", ...THEMES.map((t) => t.id)] as unknown as [string, ...string[]];
@@ -106,6 +107,7 @@ export async function POST(request: Request) {
   const order = await createOrder(
     (number, id): Order => ({
       id,
+      source: sourceFromRequest(request),
       number,
       kind: "book",
       createdAt: new Date().toISOString(),

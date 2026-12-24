@@ -71,7 +71,6 @@ function BrandMark() {
 function Print({
   label,
   name,
-  autoComplete,
   file,
   value,
   tried,
@@ -80,7 +79,6 @@ function Print({
 }: {
   label: string;
   name: string;
-  autoComplete: string;
   file?: File;
   value: string;
   tried: boolean;
@@ -119,7 +117,7 @@ function Print({
         className="print__name"
         aria-label={name}
         placeholder={name}
-        autoComplete={autoComplete}
+        autoComplete="off"
         value={value}
         onChange={(e) => onName(e.target.value.slice(0, 40))}
         aria-invalid={tried && !value.trim()}
@@ -428,7 +426,7 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
               className="input"
               type="tel"
               inputMode="tel"
-              autoComplete="tel"
+              autoComplete="off"
               placeholder="81 234 5678"
               value={phone}
               onChange={(e) => {
@@ -511,7 +509,6 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
                     <Print
                       label="Votre photo"
                       name="Votre prénom"
-                      autoComplete="given-name"
                       file={photos.a}
                       value={a}
                       tried={tried}
@@ -524,7 +521,6 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
                     <Print
                       label="Sa photo"
                       name="Son prénom"
-                      autoComplete="off"
                       file={photos.b}
                       value={b}
                       tried={tried}
@@ -544,6 +540,7 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
                     Comment vous êtes-vous rencontrés&nbsp;? Écrivez comme vous parleriez à un ami.
                   </label>
                   <textarea
+                    autoComplete="off"
                     id="story"
                     className="textarea"
                     placeholder="C’était un dimanche, à Matonge…"
@@ -630,7 +627,7 @@ export default function StoryForm({ know, bouquets, page = false }: { know?: Rea
                     className="input"
                     type="tel"
                     inputMode="tel"
-                    autoComplete="tel"
+                    autoComplete="off"
                     placeholder="81 234 5678"
                     value={phone}
                     onChange={(e) => {

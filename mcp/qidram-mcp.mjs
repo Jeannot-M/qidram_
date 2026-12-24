@@ -2,7 +2,7 @@
 /**
  * MCP Qidram — relie Claude au studio mariage de qidram.com.
  * Claude y lit les films payés (lecture de l'histoire, scénario, lieux, fiches, prompts par scène),
- * puis combine ces références avec tes previz et le MCP Higgsfield pour fabriquer chaque plan.
+ * construit la previz en blocs de chaque scène dans Blender, puis la combine avec ces références et le MCP Higgsfield pour fabriquer chaque plan.
  *
  * Réglages (variables d'environnement, ou fichier qidram.env à côté de ce script) :
  *   QIDRAM_URL         https://qidram.com  (ou http://localhost:3100 pour tester)
@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
+import { blenderPath, CAPS, renderPreviz } from "./previz-blender.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const conf = {};
@@ -25,17 +26,18 @@ try {
 const BASE = (process.env.QIDRAM_URL || conf.QIDRAM_URL || "https://qidram.com").replace(/\/$/, "");
 const KEY = process.env.QIDRAM_STUDIO_KEY || conf.QIDRAM_STUDIO_KEY || "";
 
-const INSTRUCTIONS = `Qidram fabrique des mini-films d'animation sur l'histoire d'amour d'un couple, offerts pour un mariage.
+const INSTRUCTIONS = `Qidram fabrique des courts films sur l'histoire d'amour d'un couple, offerts pour un mariage. Le client choisit le rendu : « réaliste » (les vrais visages, comme filmés, en live-action photoréaliste) ou « animé » (personnages animés, toujours reconnaissables). Respecte ce rendu dans chaque plan : jamais d'animation pour un film réaliste, jamais de photoréalisme pour un film animé.
 Après le paiement, le site prépare tout seul chaque film : lecture de l'histoire (moments clés, ton, détails vrais), scénario en scènes (voix off, plan, prompt d'image clé, prompt vidéo), décors des lieux (vides, sans personne) et la fiche de chaque personne, faite uniquement depuis sa photo (3 vues : visage de face façon photo de passeport, corps de face sans la tête, entière de dos).
 
 Façon de travailler :
 1. qidram_list_films (stage "done" = prêt à tourner) puis qidram_get_film pour le dossier complet.
 2. Passe la commande en création avec qidram_mark_in_production.
 3. Scène par scène : qidram_get_scene donne le pack (voix off, lieu, plan, style, tenues, prompts) les liens des références (fiches des personnes présentes + décor du lieu) et les images elles-mêmes : regarde-les avant d'écrire la cast map, et signale un visage, une tenue ou un décor qui ne va pas.
-4. L'utilisateur fournit sa previz Blender de la scène (vidéo de blocs). Avec le MCP Higgsfield : importe les références (media_import_url), envoie la previz (media_upload), puis génère le plan en vidéo de référence avec une cast map claire (quel bloc = quelle personne, d'après les fiches) et le prompt vidéo de la scène. Suis la skill « previz » si elle est disponible : brouillon d'abord, version finale une fois validée.
-5. Garde le même style et les mêmes tenues d'une scène à l'autre. Ne fais jamais inventer un visage : les visages viennent des fiches, donc des photos du couple.
-6. Si une fiche ou un décor ne convient pas : qidram_redo_image, puis relis la scène quelques minutes plus tard.
-7. Quand le film monté est en ligne : qidram_deliver avec son lien. Demande toujours l'accord de l'utilisateur avant de livrer.
+4. La previz se fait toute seule : chaque scène a un plan de previz (personnes, déplacements, décor en boîtes, caméra). qidram_render_previz la construit dans Blender et la rend en MP4 (gratuit, environ une minute), avec 3 images début, milieu, fin. Regarde-les et montre-les à l'utilisateur : c'est lui qui valide la caméra et la place des blocs. S'il veut un changement, il peut ouvrir le fichier .blend et corriger à la main, ou tu refais le plan avec qidram_plan_previz (un film plus ancien sans plan en a aussi besoin).
+5. Chaque scène dure environ 30 secondes, en un seul plan continu : choisis un modèle vidéo qui tourne 30 s (jusqu'à 45 s) d'un coup, et donne-lui les temps forts à la seconde. Les répliques se génèrent avec le son et les lèvres synchronisées ; la voix off s'ajoute au montage, coupée aux endroits indiqués. Avec le MCP Higgsfield : importe les références (media_import_url), envoie le MP4 de la previz (media_upload), puis génère le plan avec la previz en vidéo de référence, les fiches et le décor en images de référence, une cast map claire (le bloc au bandeau orange = Person A, le bloc au bandeau bleu-vert = Person B ; corps : devant rouge, côtés verts, dos noir) et le prompt vidéo de la scène. Suis la skill « previz » : estime le coût, brouillon d'abord, version finale une fois validée par l'utilisateur.
+6. Garde le même style, la même palette et les mêmes tenues d'une scène à l'autre. Respecte la focale et la place de la caméra écrites dans « Plan ». Chaque référence a son rôle : le visage de la fiche verrouille l'identité, le corps en pied verrouille les proportions, le décor verrouille l'espace, la palette unifie les couleurs. Ne fais jamais inventer un visage : les visages viennent des fiches, donc des photos du couple.
+7. Si une fiche ou un décor ne convient pas : qidram_redo_image, puis relis la scène quelques minutes plus tard.
+8. Quand le film monté est en ligne : qidram_deliver avec son lien. Demande toujours l'accord de l'utilisateur avant de livrer.
 Les liens d'images durent 24 h : relis le film si un lien a expiré.`;
 
 async function api(path, init = {}) {
@@ -43,7 +45,7 @@ async function api(path, init = {}) {
   const res = await fetch(`${BASE}/api/studio${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(init.long ? 300_000 : 30_000),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Erreur ${res.status} du site`);
@@ -59,7 +61,7 @@ function filmText(f) {
   const L = [
     `# ${s.title} — ${f.couple} (${f.number})`,
     `${s.logline}`,
-    `Format : ${f.format} · durée : ${f.seconds} s · ${s.scenes.length} scènes · statut : ${f.status} · préparation : ${STAGE[f.stage] ?? f.stage}`,
+    `Rendu : ${f.render} · format : ${f.format} · durée : ${f.seconds} s · ${s.scenes.length} scènes · statut : ${f.status} · préparation : ${STAGE[f.stage] ?? f.stage}`,
     "",
     "## Lecture de l'histoire",
     f.reading?.summary ?? "",
@@ -69,9 +71,11 @@ function filmText(f) {
     "",
     "## Bible",
     `Style : ${s.style}`,
+    s.palette ? `Palette (la même pour tous les plans) : ${s.palette}` : "",
     `Person A (${f.names.a}) : ${s.people.a}`,
     `Person B (${f.names.b}) : ${s.people.b}`,
     `Musique : ${s.music}`,
+    s.credits ? `Générique de fin, à l'écran après la dernière scène (jamais en voix off) : ${s.credits}` : "",
     "",
     "## Références",
     `Fiche ${f.names.a} : ${f.images.sheetA ?? "pas encore prête"}`,
@@ -102,14 +106,23 @@ function sceneText(f, n) {
   ].filter(Boolean);
   return [
     `# Scène ${n} / ${s.scenes.length} · ${sc.seconds} s · ${cast(sc.cast, f.names)}`,
-    `Film : ${s.title} (${f.number}) · format ${f.format} — génère chaque plan dans ce format`,
+    `Film : ${s.title} (${f.number}) · rendu ${f.render} · format ${f.format} — génère chaque plan dans ce rendu et ce format`,
     `Voix off : ${sc.narration}`,
     place ? `Lieu : ${place.name} — ${place.look} (${place.time})` : "",
     `Plan : ${sc.shot}`,
+    sc.beats?.length ? `Temps forts :\n${sc.beats.map((b) => `- ${b.t} s : ${b.text}`).join("\n")}` : "",
+    sc.lines?.length
+      ? `Répliques à l'écran (la voix off se tait, la personne parle en français, lèvres synchronisées, puis la voix off reprend) :\n${sc.lines.map((l) => `- ${l.t} s · Person ${l.who.toUpperCase()} (${l.who === "a" ? f.names.a : f.names.b}) : « ${l.text} »${l.tone ? ` (${l.tone})` : ""}${l.after ? ` — après « ${l.after} »` : ""}`).join("\n")}`
+      : "",
     `Style : ${s.style}`,
+    s.palette ? `Palette : ${s.palette}` : "",
     ...sc.cast.map((k) => `Person ${k.toUpperCase()} (${k === "a" ? f.names.a : f.names.b}) : ${s.people[k]}`),
     `Image clé : ${sc.image}`,
     `Vidéo : ${sc.video}`,
+    sc.previz
+      ? `Previz : plan prêt (${sc.previz.cast.length} personne(s), ${sc.previz.set.length} élément(s) de décor, caméra ${sc.previz.camera.lens} mm${sc.previz.camera.end ? " qui bouge" : " fixe"}). Rends-la avec qidram_render_previz.`
+      : "Previz : pas encore de plan, lance qidram_plan_previz.",
+    `Cast map des blocs : ${sc.cast.map((k) => `le bloc au bonnet ${CAPS[k] === "orange" ? "orange" : "bleu-vert"} = Person ${k.toUpperCase()} (${k === "a" ? f.names.a : f.names.b})`).join(" ; ") || "aucune personne"}. Corps des blocs : devant rouge, côtés verts, dos noir.`,
     "",
     "Références à donner :",
     ...refs,
@@ -156,7 +169,7 @@ const TOOLS = [
     run: async ({ stage }) => {
       const { orders } = await api(`/orders${stage ? `?stage=${stage}` : ""}`);
       if (!orders.length) return "Aucun film pour ce filtre.";
-      return orders.map((o) => `${o.number} · ${o.couple} · ${o.format} · ${o.seconds} s · ${o.status} · ${STAGE[o.stage] ?? o.stage}${o.scenes ? ` · ${o.scenes} scènes` : ""}${o.videoUrl ? ` · livré : ${o.videoUrl}` : ""}`).join("\n");
+      return orders.map((o) => `${o.number} · ${o.couple} · ${o.render} · ${o.format} · ${o.seconds} s · ${o.status} · ${STAGE[o.stage] ?? o.stage}${o.scenes ? ` · ${o.scenes} scènes` : ""}${o.videoUrl ? ` · livré : ${o.videoUrl}` : ""}`).join("\n");
     },
   },
   {
@@ -192,6 +205,48 @@ const TOOLS = [
         } catch (e) {
           content.push({ type: "text", text: `${r.label} : image non affichée (${e.message}), utilise le lien.` });
         }
+      }
+      return content;
+    },
+  },
+  {
+    name: "qidram_plan_previz",
+    description: "Écrit (ou réécrit) le plan de previz en blocs de toutes les scènes d'un film : place des personnes, déplacements, décor en boîtes, caméra (focale, position, mouvement). Les nouveaux films l'ont déjà ; sert pour les films plus anciens ou pour refaire le plan. Une réponse de Claude, environ une minute.",
+    inputSchema: { type: "object", properties: { order }, required: ["order"] },
+    run: async ({ order }) => {
+      const r = await api(`/orders/${encodeURIComponent(order)}`, { method: "POST", body: JSON.stringify({ action: "previz" }), long: true });
+      return `Plan de previz écrit pour ${r.previzScenes} scènes de ${r.number}. Rends une scène avec qidram_render_previz.`;
+    },
+  },
+  {
+    name: "qidram_render_previz",
+    description: "Construit la previz d'une scène dans Blender à partir de son plan (blocs codés de la skill previz : devant rouge, côtés verts, dos noir ; décor gris ; caméra animée), la rend sans ouvrir Blender en MP4 24 i/s au format du film, et renvoie 3 images (début, milieu, fin) pour la vérifier. Gratuit : aucun crédit. Le MP4 et le .blend sont enregistrés sur cet ordinateur.",
+    inputSchema: {
+      type: "object",
+      properties: { order, scene: { type: "integer", minimum: 1, description: "Numéro de la scène (à partir de 1)." } },
+      required: ["order", "scene"],
+    },
+    run: async ({ order, scene }) => {
+      const f = await api(`/orders/${encodeURIComponent(order)}`);
+      const n = Number(scene);
+      const out = join(here, "..", "previz", f.number);
+      const r = await renderPreviz(f, n, out, blenderPath(conf));
+      const content = [
+        {
+          type: "text",
+          text: [
+            `Previz de la scène ${n} rendue (${f.script.scenes[n - 1].seconds} s, ${f.format}).`,
+            `Vidéo : ${r.mp4}`,
+            `Fichier Blender (pour corriger à la main) : ${r.blend}`,
+            `Script : ${r.script}`,
+            "Regarde les 3 images : caméra, place et orientation des blocs. Montre-les à l'utilisateur avant de générer (porte 1 de la skill previz).",
+          ].join("\n"),
+        },
+      ];
+      for (const [i, p] of r.stills.entries()) {
+        try {
+          content.push({ type: "text", text: ["Début", "Milieu", "Fin"][i] }, { type: "image", data: readFileSync(p).toString("base64"), mimeType: "image/png" });
+        } catch {}
       }
       return content;
     },
