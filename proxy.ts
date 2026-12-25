@@ -7,7 +7,6 @@ import {
   SOURCE_COOKIE,
   SUBDOMAINS,
   VISIT_MAX_AGE,
-  type Interest,
 } from "@/lib/visit";
 
 /**
@@ -15,8 +14,9 @@ import {
  *    qidram.com/livre et qidram.com/film, en notant d'où vient le visiteur.
  *    On reste sur un seul site : les commandes commencées et le paiement
  *    restent au même endroit.
- * 2. Sur le site, on retient l'offre regardée (l'accueil la montre en premier)
- *    et la première origine du visiteur (rangée dans sa commande).
+ * 2. Sur le site, on retient la première origine du visiteur (rangée dans sa commande).
+ *    L'offre regardée est notée par components/InterestMemory.tsx, pas ici :
+ *    un lien préchargé passe aussi par ce fichier et compterait comme une visite.
  * 3. Les pages publiques sont prêtes d'avance ; on choisit ici laquelle servir,
  *    sans changer l'adresse affichée.
  */
@@ -45,15 +45,6 @@ export function proxy(request: NextRequest) {
   if (ready) target.pathname = ready;
   const res = ready ? NextResponse.rewrite(target) : NextResponse.next();
   const cookie = { path: "/", maxAge: VISIT_MAX_AGE, sameSite: "lax" as const };
-
-  const interest: Interest | undefined = url.pathname.startsWith("/livre")
-    ? "book"
-    : url.pathname.startsWith("/film") || url.pathname.startsWith("/commander")
-      ? "movie"
-      : undefined;
-  if (interest && seen !== interest) {
-    res.cookies.set(INTEREST_COOKIE, interest, cookie);
-  }
 
   // Première origine seulement : la pub qui a amené le client compte, pas sa dixième visite.
   const src = cleanSource(url.searchParams.get("via") ?? url.searchParams.get("utm_source"));

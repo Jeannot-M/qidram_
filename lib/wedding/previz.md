@@ -41,7 +41,7 @@ Une previz sert à fixer le mouvement. Une scène où rien ne bouge est inutile.
 - « lens » en mm et « at » = [x, y, z] la place de la caméra, d'après le « shot » de la scène (la focale ET la position). Hauteur des yeux : z ≈ 1,6.
 - « aim » = le point regardé [x, y, z], en général le visage ou le milieu du couple (z ≈ 1,5).
 - Un mouvement droit (travelling, avancée, recul, grue) : « end » = la position, le point visé et la focale à la fin du plan.
-- Un mouvement courbe ou en plusieurs temps (arc, tour autour du couple, suivi d'une marche, la plupart des scènes de 30 s) : « keys » = 3 à 8 étapes {"t", "at", "aim"} (et « lens » si la focale change), de t = 0 à la fin du plan. Avec « keys », pas de « end ».
+- Un mouvement courbe ou en plusieurs temps (arc, tour autour du couple, suivi d'une marche, la plupart des scènes de 30 s) : « keys » = 3 à 8 étapes {"t", "at", "aim"} (et « lens » si la focale change), de t = 0 à la fin du plan. Avec « keys », pas de « end », mais « lens », « at » et « aim » restent obligatoires : c'est le départ de la caméra, égal à la première étape.
 - Le point visé suit l'action : si le couple marche, « aim » avance avec lui.
 - Un seul mouvement de caméra par plan. Pas de tremblement.
 - La distance suit la focale : 85 mm ≈ 1,5 à 2,5 m pour un gros plan, 50 mm ≈ 3 m, 35 mm ≈ 4 à 5 m, 24 mm ≈ 5 à 8 m pour un plan large.

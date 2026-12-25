@@ -4,6 +4,7 @@ import "./globals.css";
 import { Suspense } from "react";
 import WhatsAppFab from "@/components/WhatsAppFab";
 import TopLoader from "@/components/TopLoader";
+import InterestMemory from "@/components/InterestMemory";
 
 const body = Figtree({
   subsets: ["latin", "latin-ext"],
@@ -40,6 +41,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <Suspense fallback={null}>
           <TopLoader />
+        </Suspense>
+        <Suspense fallback={null}>
+          <InterestMemory />
         </Suspense>
         {children}
         <WhatsAppFab />
