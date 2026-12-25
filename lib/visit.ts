@@ -7,6 +7,8 @@ export type Interest = "book" | "movie";
 export const INTEREST_COOKIE = "qd_interest";
 /** Première origine du visiteur : rangée dans la commande pour l'admin. */
 export const SOURCE_COOKIE = "qd_src";
+/** Cookie de connexion admin. Sa valeur est vérifiée dans lib/admin-auth.ts, jamais dans proxy.ts. */
+export const ADMIN_COOKIE = "ms_admin";
 export const VISIT_MAX_AGE = 60 * 60 * 24 * 30; // 30 jours
 
 /** Sous-domaines des pubs : book.qidram.com → /livre, movie.qidram.com → /film. */

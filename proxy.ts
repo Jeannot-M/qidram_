@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  ADMIN_COOKIE,
   cleanInterest,
   cleanSource,
   INTEREST_COOKIE,
@@ -16,6 +17,8 @@ import {
  *    restent au même endroit.
  * 2. Sur le site, on retient l'offre regardée (l'accueil la montre en premier)
  *    et la première origine du visiteur (rangée dans sa commande).
+ * 3. Les pages publiques sont prêtes d'avance ; on choisit ici laquelle servir,
+ *    sans changer l'adresse affichée.
  */
 export function proxy(request: NextRequest) {
   const url = request.nextUrl;
@@ -31,7 +34,16 @@ export function proxy(request: NextRequest) {
     return new Response(null, { status: 307, headers: { Location: target.toString() } });
   }
 
-  const res = NextResponse.next();
+  const seen = cleanInterest(request.cookies.get(INTEREST_COOKIE)?.value);
+  const ready =
+    url.pathname === "/" && seen === "book"
+      ? "/accueil-livre"
+      : url.pathname === "/commander" && request.cookies.has(ADMIN_COOKIE)
+        ? "/commander/essai"
+        : undefined;
+  const target = url.clone();
+  if (ready) target.pathname = ready;
+  const res = ready ? NextResponse.rewrite(target) : NextResponse.next();
   const cookie = { path: "/", maxAge: VISIT_MAX_AGE, sameSite: "lax" as const };
 
   const interest: Interest | undefined = url.pathname.startsWith("/livre")
@@ -39,7 +51,7 @@ export function proxy(request: NextRequest) {
     : url.pathname.startsWith("/film") || url.pathname.startsWith("/commander")
       ? "movie"
       : undefined;
-  if (interest && cleanInterest(request.cookies.get(INTEREST_COOKIE)?.value) !== interest) {
+  if (interest && seen !== interest) {
     res.cookies.set(INTEREST_COOKIE, interest, cookie);
   }
 

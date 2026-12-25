@@ -1,8 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
-
-const COOKIE = "ms_admin";
+import { ADMIN_COOKIE as COOKIE } from "@/lib/visit";
 
 function secret() {
   return process.env.SESSION_SECRET || process.env.ADMIN_PASSWORD || "";
